@@ -4,6 +4,16 @@
 
 Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
 
+**Thành viên**
+
+| STT | Họ tên | MSSV | Vai trò |
+|---|---|---|---|
+| 1 | Nguyễn Hữu Thịnh | 2A202603308 | Dữ liệu và tọa độ |
+| 2 | Đào Bình An | 2A202603264 | Nội suy chuyển động và đóng gói code |
+| 3 | Nguyễn Nhật Minh | 2A202603210 | CVAT và tích hợp |
+| 4 | Nguyễn Minh Triết | 2A202603279 | Đánh giá và metric |
+| 5 | Đinh Hữu Thái An | 2A202603283 | User test và demo |
+
 ## Giá trị sản phẩm
 
 CVAT là nền tảng annotation tổng quát, nhưng workflow 3D vẫn có thể yêu cầu chỉnh cuboid lặp lại qua nhiều frame. EgoProp 3D không cố thay thế CVAT hay annotator. Mục tiêu là chuyển workflow từ:
@@ -61,25 +71,25 @@ Lịch dự án: **02/12/2026–13/12/2026**.
 
 | ID | Giai đoạn | Công việc | Chính | Hỗ trợ | Hạn | Sản phẩm/tiêu chí hoàn thành |
 |---|---|---|---|---|---|---|
-| T01 | Nền tảng | Chọn 3–5 sequence, ghi rõ scene type | Người 1 | Người 5 | 02/12 | `data/README.md`; có scene đứng yên, di chuyển, rẽ/occlusion |
-| T02 | Nền tảng | Loader LiDAR, timestamp, pose, calibration, annotation | Người 1 | Người 2 | 03/12 | Một command in được số frame/object |
-| T03 | Nền tảng | Chốt coordinate convention và chiều transform | Người 1 | Người 2 | 03/12 | `docs/coordinate_convention.md` + test thuận/nghịch |
-| T04 | Nền tảng | Chốt metric, threshold, success criteria với mentor | Người 4 | Cả nhóm | 03/12 | `docs/evaluation.md` |
-| T05 | Nền tảng | Test import/edit/export một cuboid trên CVAT | Người 3 | Người 1 | 04/12 | File mẫu import đúng pose, dimensions và ID |
-| T06 | Nền tảng | Manual baseline: bấm giờ và đếm frame sửa | Người 5 | Người 4 | 04/12 | `results/manual_baseline.csv` |
-| T07 | Nền tảng | Copy-box baseline và evaluation runner | Người 4 | Người 1 | 04/12 | Baseline A chạy lại được |
-| T08 | Nền tảng | Ego-pose propagation và test vật đứng yên | Người 1 | Người 2 | 05/12 | Pass test đi thẳng và quay 90° |
-| T09 | Nội suy | Nội suy center/yaw giữa hai keyframe | Người 2 | Người 1 | 07/12 | Xử lý đúng wrap-around ±180° |
-| T10 | Nội suy | Chạy nhiều sequence, log lỗi tọa độ | Người 1 | Người 2 | 08/12 | `results/propagation_log.csv` |
-| T11 | Nội suy | 3D IoU, center/yaw error, ID continuity, correction rate | Người 4 | Người 2 | 08/12 | Báo cáo tách vật đứng yên/di chuyển |
-| T12 | Nội suy | Adapter export cuboid sang CVAT | Người 3 | Người 1 | 08/12 | Output review được trong CVAT |
-| T13 | Tích hợp | Keyframe → propagate → export → review → sửa → export | Người 3 | Cả nhóm | 10/12 | Một sequence chạy end-to-end |
-| T14 | Tích hợp | Quy tắc thêm keyframe khi xe rẽ/đổi tốc độ | Người 2 | Người 4 | 10/12 | `docs/keyframe_policy.md` |
-| T15 | Tích hợp | Flag ít điểm LiDAR/chuyển động bất thường | Người 4 | Người 3 | 10/12 | Flag chỉ ưu tiên review, không tự xóa label |
-| T16 | Demo | User test manual vs tool | Người 5 | Người 4 | 11/12 | `results/user_test.csv` |
-| T17 | Demo | Tổng hợp kết quả, failure analysis, business impact | Người 4 | Cả nhóm | 12/12 | Charts + business summary có nguồn số liệu |
-| T18 | Demo | Slide, video demo, fallback offline | Người 5 | Người 3 | 13/12 | Demo không cần internet |
-| T19 | Demo | Đóng gói code, README, requirements, reproduce check | Người 2 | Người 1 | 13/12 | Teammate khác chạy được theo README |
+| T01 | Nền tảng | Chọn 3–5 sequence, ghi rõ scene type | Thịnh | Thái An | 02/12 | `data/README.md`; có scene đứng yên, di chuyển, rẽ/occlusion |
+| T02 | Nền tảng | Loader LiDAR, timestamp, pose, calibration, annotation | Thịnh | Bình An | 03/12 | Một command in được số frame/object |
+| T03 | Nền tảng | Chốt coordinate convention và chiều transform | Thịnh | Bình An | 03/12 | `docs/coordinate_convention.md` + test thuận/nghịch |
+| T04 | Nền tảng | Chốt metric, threshold, success criteria với mentor | Triết | Cả nhóm | 03/12 | `docs/evaluation.md` |
+| T05 | Nền tảng | Test import/edit/export một cuboid trên CVAT | Minh | Thịnh | 04/12 | File mẫu import đúng pose, dimensions và ID |
+| T06 | Nền tảng | Manual baseline: bấm giờ và đếm frame sửa | Thái An | Triết | 04/12 | `results/manual_baseline.csv` |
+| T07 | Nền tảng | Copy-box baseline và evaluation runner | Triết | Thịnh | 04/12 | Baseline A chạy lại được |
+| T08 | Nền tảng | Ego-pose propagation và test vật đứng yên | Thịnh | Bình An | 05/12 | Pass test đi thẳng và quay 90° |
+| T09 | Nội suy | Nội suy center/yaw giữa hai keyframe | Bình An | Thịnh | 07/12 | Xử lý đúng wrap-around ±180° |
+| T10 | Nội suy | Chạy nhiều sequence, log lỗi tọa độ | Thịnh | Bình An | 08/12 | `results/propagation_log.csv` |
+| T11 | Nội suy | 3D IoU, center/yaw error, ID continuity, correction rate | Triết| Bình An | 08/12 | Báo cáo tách vật đứng yên/di chuyển |
+| T12 | Nội suy | Adapter export cuboid sang CVAT | Minh | Thịnh | 08/12 | Output review được trong CVAT |
+| T13 | Tích hợp | Keyframe → propagate → export → review → sửa → export | Minh | Cả nhóm | 10/12 | Một sequence chạy end-to-end |
+| T14 | Tích hợp | Quy tắc thêm keyframe khi xe rẽ/đổi tốc độ | Bình An | Triết | 10/12 | `docs/keyframe_policy.md` |
+| T15 | Tích hợp | Flag ít điểm LiDAR/chuyển động bất thường | Triết | Minh | 10/12 | Flag chỉ ưu tiên review, không tự xóa label |
+| T16 | Demo | User test manual vs tool | Thái An | Triết | 11/12 | `results/user_test.csv` |
+| T17 | Demo | Tổng hợp kết quả, failure analysis, business impact | Triết | Cả nhóm | 12/12 | Charts + business summary có nguồn số liệu |
+| T18 | Demo | Slide, video demo, fallback offline | Thái An | Minh | 13/12 | Demo không cần internet |
+| T19 | Demo | Đóng gói code, README, requirements, reproduce check | Bình An | Thịnh | 13/12 | Teammate khác chạy được theo README |
 
 ### Milestone
 
