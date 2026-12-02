@@ -212,6 +212,7 @@ Task chỉ được đánh dấu done khi:
 - Không phá task đã pass.
 - Teammate khác có thể đọc, chạy hoặc review.
 - Known limitation đã ghi lại.
+- Nếu task có người dùng kết quả ở bước sau, file bàn giao trong [handoffs/](handoffs/) đã được cập nhật theo mục 14.
 
 “Đã viết code” chưa phải “done”.
 
@@ -239,3 +240,12 @@ Daily sync tối đa 10 phút, chỉ tập trung vào blocker, dependency và ch
 - Thông điệp chính:
 
 > Giảm thao tác lặp lại, không loại bỏ con người. Đặt cuboid một lần, propagate phần dễ, review phần khó.
+
+## 14. Bàn giao kết quả cho người làm bước sau
+
+Khi hoàn thành một task có đầu ra cho đồng đội, AI đang hỗ trợ người giao phải tạo hoặc cập nhật `handoffs/<mã-task>.md` theo [mẫu bàn giao](handoffs/README.md) ngay trong thay đổi hoàn thành task. Một task dùng một file cho tất cả người nhận. Khi đầu ra thay đổi, cập nhật đúng file đó. Người phụ trách kiểm tra nội dung trước khi đánh dấu task hoàn thành.
+
+- Ghi người giao, người nhận, task tiếp theo, kết quả thực tế, cách lấy hoặc tái tạo từng đầu ra, cách sử dụng, bằng chứng đã kiểm tra và giới hạn còn lại.
+- Đặt file mẫu nhỏ có thể chia sẻ trong `handoffs/<mã-task>/` và liên kết từ file bàn giao. Với point cloud nuScenes, dữ liệu thô hoặc kết quả lớn, ghi phiên bản dataset, scene/sample token, kênh cảm biến, đường dẫn tương đối và lệnh lấy hoặc tạo lại. Tuân thủ quy tắc dữ liệu của repo.
+- Ví dụ cho Minh: Thịnh bàn giao scene, các frame và cách mở đúng point cloud. Bình An bàn giao prediction tương ứng, ghi method, object ID, timestamp, hệ tọa độ và đơn vị. Khi làm T12, Minh liên kết cả hai file bàn giao và kiểm tra prediction khớp scene/frame trước khi export sang CVAT.
+- Nếu còn thiếu đầu vào hoặc chưa chạy phép kiểm tra, ghi rõ phần thiếu, người cung cấp và ảnh hưởng đến bước tiếp theo. Chỉ ghi “đã kiểm tra” cho kết quả thực sự quan sát được.
