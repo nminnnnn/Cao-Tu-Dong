@@ -1,0 +1,11 @@
+{
+  "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+  "levels": {
+    "strict": {"center_m": 0.3, "yaw_deg": 5.0, "iou_vehicle": 0.7, "iou_vulnerable": 0.5},
+    "loose":  {"center_m": 0.5, "yaw_deg": 10.0, "iou_vehicle": 0.5, "iou_vulnerable": 0.3}
+  },
+  "vulnerable_category_prefixes": ["human.pedestrian", "vehicle.bicycle", "vehicle.motorcycle"],
+  "stationary_max_displacement_m": 0.5,
+  "keyframe_gaps_s": [0.5, 1, 2, 4, 8],
+  "frame_period_s": 0.5
+}
