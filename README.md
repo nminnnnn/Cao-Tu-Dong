@@ -202,6 +202,14 @@ tuat-thinh/
 
 ## Chạy và demo
 
+Sau khi tái tạo dữ liệu theo [T02](handoffs/T02.md), chạy lệnh dưới đây từ gốc repo để đóng gói sáu sample gồm point cloud, GT và prediction A/B thành một file HTML offline.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/build_bev.py --data data/nuscenes --run results/t01-scene-0655
+```
+
+Mở `results/t01-scene-0655/bev.html` bằng trình duyệt. [Bàn giao demo BEV](handoffs/T13.md) mô tả cách kiểm tra các lớp và phạm vi đã chạy.
+
 Demo nên dưới 3 phút: chạy copy-box để cho thấy drift, chạy ego-pose cho object đứng yên, chạy interpolation cho object di chuyển, mở output trong CVAT, rồi hiển thị time saved và edited frames. Luôn có video/screenshot fallback và chạy được offline.
 
 ## Business case
