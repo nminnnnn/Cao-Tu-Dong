@@ -202,6 +202,33 @@ tuat-thinh/
 
 ## Chạy và demo
 
+### Chạy phần propagation và interpolation của Bình An
+
+Yêu cầu Python 3.12. Từ gốc repo, trong PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe scripts/run_propagation.py --manifest handoffs/T09/example/manifest.json --keyframes handoffs/T09/example/keyframe_boxes.json --gt handoffs/T09/example/gt.json --out results/binhan-example
+```
+
+Ví dụ đi kèm là dữ liệu **tổng hợp**, gồm hai vật thể trên 41 frame/20 giây, không phải số đo nuScenes. Đầu ra `fixed/pred_A.json`, `pred_baseline.json`, `pred_B.json`, `pred_C.json` cùng `summary.csv` và `meta.json`. Mỗi lần chạy chọn thư mục output mới để giữ prediction hoặc kết quả đã sửa.
+
+Chạy đủ khoảng keyframe 0.5/1/2/4/8 giây:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/run_propagation.py --manifest handoffs/T09/example/manifest.json --gt handoffs/T09/example/gt.json --benchmark --out results/binhan-budget
+```
+
+Với dữ liệu thật, lấy `manifest.json` và `scene_gt.json` từ [T02](handoffs/T02.md), thay hai đường dẫn tương ứng trong lệnh benchmark. Chế độ chạy cố định nhận `--keyframes` là **danh sách cuboid đầy đủ**, khác với `keyframes.json` chỉ chứa ID của script Thịnh. GT là tùy chọn trong chế độ cố định; các phương pháp không nhận GT ngoài keyframe.
+
+`src/propagation/methods.py` cung cấp `propagate_tracks(keyframes, frames, method)` và adapter `evaluation_methods(frames)` cho bộ chấm hiện có. Nội suy dùng timestamp thực, khóa dimensions theo keyframe đầu và chỉ chạy trong khoảng hai keyframe biên. Thêm/sửa keyframe rồi gọi lại hàm để tính lại track. Xem [bàn giao T09](handoffs/T09.md) và [policy T14](docs/keyframe_policy.md) trước khi tích hợp.
+
+Phần này chưa có CVAT export, confidence hoặc UI review. File prediction toàn bộ ở hệ global; BEV cần dùng nghịch đảo `global_from_lidar` trong manifest.
+
+Đã bổ sung [kiểm chứng nuScenes thật](docs/nuscenes_verification.md) trên 5 scene, 201 sample và 11.869 box GT. Chạy lại bằng `scripts/verify_nuscenes.py`; báo cáo nêu kết quả theo gap, stationary/moving, kiểm tra devkit và các giới hạn. Đây là tỷ lệ đạt ngưỡng hình học, chưa phải thời gian tiết kiệm đo bằng user test.
+
 Sau khi tái tạo dữ liệu theo [T02](handoffs/T02.md), chạy lệnh dưới đây từ gốc repo để đóng gói sáu sample gồm point cloud, GT và prediction A/B thành một file HTML offline.
 
 ```powershell
