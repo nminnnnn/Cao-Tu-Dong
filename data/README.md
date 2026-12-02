@@ -24,3 +24,11 @@ Trong sáu sample của scene-0655, vật thể được gắn nhãn `vehicle.pa
 - Trong scene-0103, tâm xe dịch chuyển 14,24 m và hướng xe đổi khoảng 58°, trong khi hướng ego gần như giữ nguyên.
 - Trong scene-0061, ego đổi hướng 35,4° trong khi tâm xe mục tiêu chỉ dịch khoảng 0,01 m trong hệ global.
 - Trong scene-0553, ở sample 11, 12 và 13, visibility_token lần lượt là 4, 1 và 4. Số điểm LiDAR trong cuboid lần lượt là 8, 3 và 8. Nguyên nhân giảm khả năng quan sát ở sample 12 chưa được xác nhận.
+
+## Scene dùng cho demo theo pipeline mới
+
+| Scene | Phạm vi loader | Sample token đầu | Sample token cuối |
+|---|---|---|---|
+| `scene-0655` | 0–40 (41 sample, khoảng 20 giây) | `5991fad3280c4f84b331536c32001a04` | `35833ae5808e4ef186d1fdebac3d9cf6` |
+
+Phạm vi trên dành cho dữ liệu toàn scene. Demo A/B dùng xe đỗ ở sample 0–5 trong bảng trước. Xem [lệnh tái tạo](../handoffs/T02.md).
