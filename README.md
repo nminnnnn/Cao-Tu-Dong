@@ -34,18 +34,32 @@ Giá trị cần chứng minh bằng số liệu là: giảm thời gian annotat
 
 ### Bắt buộc
 
-- Đọc 3–5 sequence nuScenes mini đã cố định.
-- Đọc LiDAR timestamp, ego-pose, calibration và annotation.
+- Đọc 3–5 sequence nuScenes mini đã cố định, mỗi đoạn khoảng 20 giây/40 sample để đánh giá keyframe thưa.
+- Chạy bộ chấm trên nhiều vật thể và nhiều scene bằng nhãn chuẩn, không chỉ một vật/scene.
+- Đọc LiDAR timestamp, ego-pose, calibration và annotation bằng `nuscenes-devkit` làm chuẩn đối chiếu.
 - Propagate cuboid vật đứng yên bằng ego-pose.
 - Nội suy center/yaw giữa hai keyframe cho vật di chuyển.
 - Giữ object ID và kích thước trong MVP.
 - Export kết quả để review trong CVAT.
-- So sánh manual, copy-box, ego-pose và ego-pose + interpolation.
-- Đo 3D IoU, center error, yaw error, ID continuity, số frame sửa và thời gian.
+- So sánh manual, copy-box, interpolation không bù ego, ego-pose và ego-pose + interpolation.
+- Đo 3D IoU, center error, yaw error, số frame sửa và thời gian.
+- Gán mức tin cậy (xanh/vàng/đỏ) cho từng box và cảnh báo box ma khi điểm LiDAR trong box thấp, vật bị che hoặc biến mất — hoàn thành trong 07–09/12.
 
 ### Stretch goal — chỉ làm sau khi core MVP ổn định
 
-Review flag theo LiDAR support/chuyển động bất thường, review queue, multi-object propagation, automatic keyframe suggestion và tích hợp trực tiếp vào CVAT UI/API.
+Review queue, multi-object propagation, automatic keyframe suggestion và tích hợp trực tiếp vào CVAT UI/API.
+
+## Chỉnh sửa theo rà soát của mentor (02/12)
+
+- **Mở rộng khoảng sample:** mỗi scene cần khoảng 20 s (40 sample, 2 Hz) để chạy đủ keyframe budget 0,5/1/2/4/8 s; các khoảng 6–7 sample hiện tại không đủ. Thịnh cập nhật `data/README.md` và kiểm chứng lại `sample_token` đầu/cuối bằng devkit.
+- **Độ dày số liệu:** bộ chấm chạy trên nhiều vật thể và nhiều scene bằng nhãn chuẩn, không chỉ 5 vật; tỉ lệ vật đứng yên (số mở đầu, cùng ước lượng ~1.400 box cho 20 s) là đầu ra của task T20.
+- **Mức tin cậy và box ma chuyển vào MVP bắt buộc** (xong 07–09/12) vì đây là phần tạo khác biệt; T15 hoàn thành trước hạn.
+- **Bỏ hẳn ID continuity** (metric luôn bằng 0 do propagate giữ ID theo thiết kế); thay bằng số box ma và độ lệch frame xuất hiện/biến mất.
+- **T07 dời lên 02–03/12:** bộ chấm tự động bằng nhãn chuẩn phải chạy được từ ngày đầu.
+- **Dùng `nuscenes-devkit` làm chuẩn đối chiếu** cho loader và test tọa độ (T02, T03); test xe đỗ dung sai tâm cỡ vài chục cm.
+- **Ngưỡng chấm (T04):** tâm ≤ 0,3 m; yaw ≤ 5°; IoU 3D ≥ 0,7 (ô tô), ≥ 0,5 (người đi bộ, xe hai bánh) — kèm một mức ngưỡng lỏng hơn; ghi vào `docs/evaluation.md`.
+- Mọi thay đổi gửi dưới dạng PR để Thịnh duyệt.
+
 
 ### Không làm trong MVP
 
@@ -71,21 +85,24 @@ Lịch dự án: **02/12/2026–13/12/2026**.
 
 | ID | Giai đoạn | Công việc | Chính | Hỗ trợ | Hạn | Sản phẩm/tiêu chí hoàn thành |
 |---|---|---|---|---|---|---|
-| T01 | Nền tảng | Chọn 3–5 sequence, ghi rõ scene type | Thịnh | Thái An | 02/12 | `data/README.md`; có scene đứng yên, di chuyển, rẽ/occlusion |
-| T02 | Nền tảng | Loader LiDAR, timestamp, pose, calibration, annotation | Thịnh | Bình An | 03/12 | Một command in được số frame/object |
-| T03 | Nền tảng | Chốt coordinate convention và chiều transform | Thịnh | Bình An | 03/12 | `docs/coordinate_convention.md` + test thuận/nghịch |
-| T04 | Nền tảng | Chốt metric, threshold, success criteria với mentor | Triết | Cả nhóm | 03/12 | `docs/evaluation.md` |
+| T01 | Nền tảng | Chọn 3–5 sequence, mở rộng mỗi đoạn lên khoảng 20 s/40 sample, ghi rõ scene type | Thịnh | Thái An | 02/12 | `data/README.md`; có scene đứng yên, di chuyển, rẽ/occlusion và đủ khoảng 0,5/1/2/4/8 s |
+| T02 | Nền tảng | Loader LiDAR, timestamp, pose, calibration, annotation; dùng `nuscenes-devkit` làm chuẩn đối chiếu | Thịnh | Bình An | 03/12 | Một command in được số frame/object và kiểm tra sample token |
+| T03 | Nền tảng | Chốt coordinate convention và chiều transform; đối chiếu bằng `nuscenes-devkit` | Thịnh | Bình An | 03/12 | `docs/coordinate_convention.md` + test thuận/nghịch |
+| T04 | Nền tảng | Chốt metric, threshold, success criteria theo đề xuất mentor | Triết | Cả nhóm | 03/12 | `docs/evaluation.md`; ngưỡng chặt và một mức lỏng hơn |
 | T05 | Nền tảng | Test import/edit/export một cuboid trên CVAT | Minh | Thịnh | 04/12 | File mẫu import đúng pose, dimensions và ID |
 | T06 | Nền tảng | Manual baseline: bấm giờ và đếm frame sửa | Thái An | Triết | 04/12 | `results/manual_baseline.csv` |
-| T07 | Nền tảng | Copy-box baseline và evaluation runner | Triết | Thịnh | 04/12 | Baseline A chạy lại được |
+| T07 | Nền tảng | Copy-box baseline và evaluation runner; viết bộ chấm tự động bằng nhãn chuẩn từ ngày đầu | Triết | Thịnh | 02–03/12 | Baseline A chạy lại được trên nhiều scene/vật thể |
 | T08 | Nền tảng | Ego-pose propagation và test vật đứng yên | Thịnh | Bình An | 05/12 | Pass test đi thẳng và quay 90° |
 | T09 | Nội suy | Nội suy center/yaw giữa hai keyframe | Bình An | Thịnh | 07/12 | Xử lý đúng wrap-around ±180° |
 | T10 | Nội suy | Chạy nhiều sequence, log lỗi tọa độ | Thịnh | Bình An | 08/12 | `results/propagation_log.csv` |
-| T11 | Nội suy | 3D IoU, center/yaw error, ID continuity, correction rate | Triết| Bình An | 08/12 | Báo cáo tách vật đứng yên/di chuyển |
+| T11 | Nội suy | 3D IoU, center/yaw error, correction rate, dimension consistency, ghost-box và lệch frame xuất hiện/biến mất | Triết| Bình An | 08/12 | Báo cáo tách vật đứng yên/di chuyển; không dùng ID continuity |
 | T12 | Nội suy | Adapter export cuboid sang CVAT | Minh | Thịnh | 08/12 | Output review được trong CVAT |
 | T13 | Tích hợp | Keyframe → propagate → export → review → sửa → export | Minh | Cả nhóm | 10/12 | Một sequence chạy end-to-end |
 | T14 | Tích hợp | Quy tắc thêm keyframe khi xe rẽ/đổi tốc độ | Bình An | Triết | 10/12 | `docs/keyframe_policy.md` |
-| T15 | Tích hợp | Flag ít điểm LiDAR/chuyển động bất thường | Triết | Minh | 10/12 | Flag chỉ ưu tiên review, không tự xóa label |
+| T15 | Tích hợp | Mức tin cậy xanh/vàng/đỏ, flag ít điểm LiDAR, box ma và chuyển động bất thường | Triết | Minh | 07–09/12 | MVP bắt buộc; flag chỉ ưu tiên review, không tự xóa label |
+| T20 | Nền tảng | Đếm tỉ lệ vật đứng yên và chạy bộ chấm trên nhiều vật thể/nhiều scene bằng nhãn chuẩn | Triết | Thịnh | 03–04/12 | Số mở đầu và bảng dữ liệu đủ dày cho keyframe curve |
+| T21 | Demo | Màn hình BEV canvas và thanh thời gian theo track | Nhật Minh | Thái An | 06/12 | Bật/tắt A/B/C/GT, xem confidence và fallback offline |
+| T22 | Benchmark | Đường cong keyframe budget 0,5/1/2/4/8 s | Minh Triết | Bình An | 06/12 | Bảng/biểu đồ cho từng method, tách stationary/moving |
 | T16 | Demo | User test manual vs tool | Thái An | Triết | 11/12 | `results/user_test.csv` |
 | T17 | Demo | Tổng hợp kết quả, failure analysis, business impact | Triết | Cả nhóm | 12/12 | Charts + business summary có nguồn số liệu |
 | T18 | Demo | Slide, video demo, fallback offline | Thái An | Minh | 13/12 | Demo không cần internet |
@@ -160,6 +177,8 @@ Dùng cùng sequence, object ID, frame range và keyframe ban đầu cho mọi m
 | B — Ego-pose | Bù chuyển động của ego-vehicle |
 | C — Ego-pose + interpolation | Bù ego-pose và nội suy object motion |
 | Manual | Reference theo protocol cố định |
+
+Primary metric là tỉ lệ box không phải vẽ và không phải sửa. Báo cáo phụ gồm 3D IoU, center error, yaw error, dimension consistency, ghost-box count và độ lệch frame xuất hiện/biến mất; luôn tách stationary/moving. Keyframe budget chạy ở 0,5/1/2/4/8 giây. Ngưỡng đề xuất: center ≤ 0,3 m, yaw ≤ 5°, IoU 3D ≥ 0,7 cho ô tô và ≥ 0,5 cho pedestrian/bike; phải báo thêm một mức lỏng hơn và ghi rõ các ngưỡng này là giả định cho tới khi đo.
 
 Báo cáo chính là tỉ lệ box không phải vẽ và không phải sửa. Báo cáo phụ gồm 3D IoU, center error, yaw error, dimension consistency, ghost-box count và time/object; luôn tách stationary/moving. Keyframe budget phải chạy ở 0,5 / 1 / 2 / 4 / 8 giây. Ngưỡng đề xuất `center ≤ 0,3 m`, `yaw ≤ 5°`, IoU `≥ 0,7` cho ô tô và `≥ 0,5` cho pedestrian/bike chỉ được gọi là giả định cho tới khi đo trên dữ liệu.
 
