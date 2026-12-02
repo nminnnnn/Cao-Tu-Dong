@@ -100,6 +100,38 @@ Lịch dự án: **02/12/2026–13/12/2026**.
 - **M5 — 12/12:** Có benchmark, failure analysis và business impact.
 - **M6 — 13/12:** Demo offline, video backup, slide và README hoàn tất.
 
+## Phân chia job theo hướng mentor mới
+
+Mục tiêu chung: **“Vẽ một lần, duyệt theo ngoại lệ”**. Mỗi phần phải ghép được vào cùng một JSON contract, dùng cùng sequence/object ID/keyframe và ghi rõ số liệu là `measured`, `assumed` hay `projected`.
+
+| Owner | Phạm vi chính | Deliverable bắt buộc | Phối hợp |
+|---|---|---|---|
+| **Thịnh — Dữ liệu & tọa độ** | Chốt frame convention; loader nuScenes; kiểm tra timestamp, calibration, ego-pose; test xe đỗ và round-trip transform | `docs/coordinate_convention.md`; `src/propagation/geometry.py`; loader đọc được 5 scene trong `data/README.md`; test identity/inverse/đi thẳng/quay 90°; log điểm trong box | Bình An thống nhất schema và phép biến đổi; Triết dùng output để chấm |
+| **Bình An — Propagation & interpolation** | Làm A copy-box, baseline nội suy không bù ego, B ego-pose, C ego-pose + interpolation; khóa dimensions theo track; cập nhật cả track khi sửa keyframe | `src/propagation/`; test yaw wrap ±180°, endpoint, moving/stationary; bảng so sánh A/B/C/baseline; xử lý gaps 0.5/1/2/4/8 s | Thịnh chốt tọa độ; Triết chốt input/output metric |
+| **Nhật Minh — CVAT & BEV demo** | Thử import/edit/export một cuboid trước; làm màn hình BEV canvas offline nếu CVAT không đạt; timeline/confidence strip; bật tắt A/B/C/GT; kéo thả sửa box | `src/cvat/`; `demo/` hoặc `scripts/demo`; fixture round-trip CVAT hoặc fallback JSON; demo mở dưới 3 giây, không cần mạng | Thịnh cung cấp scene/point cloud; Bình An cung cấp prediction; Thái An kiểm thử thao tác |
+| **Minh Triết — Metrics & benchmark** | Viết bộ chấm tự động từ ngày đầu; primary metric là tỉ lệ box không cần vẽ/sửa; 3D IoU, center/yaw error, dimension consistency, ghost-box; tách stationary/moving | `src/evaluation/`; `docs/evaluation.md`; keyframe-budget curve theo 0.5/1/2/4/8 s; bảng A/B/C/baseline; không dùng ID continuity làm metric chính | Thịnh cung cấp GT; Bình An cung cấp các method; số liệu phải có file kết quả |
+| **Thái An — User test & demo story** | Thiết kế protocol manual vs tool; đo chéo thời gian/thao tác; chọn 3 cảnh demo xe đỗ/xe chạy/khúc cua; chuẩn bị slide, video fallback và thông điệp sản phẩm | `results/manual_baseline.csv`, `results/user_test.csv`; kịch bản demo dưới 3 phút; bảng vẽ tay/sửa/máy đề xuất; slide roadmap 4 giai đoạn | Minh phụ trách UI; Triết cung cấp số liệu; cả nhóm rehearsal |
+
+### Quy tắc ghép việc hằng ngày
+
+1. **Một JSON contract dùng chung ngay từ ngày đầu:** `object_id`, `frame_id`, `timestamp`, center, dimensions, yaw, coordinate frame, source, lifecycle, point count và confidence/review flag khi có.
+2. **Mọi method chạy trên cùng input:** cùng scene, object ID, frame range và keyframe; không đổi threshold sau khi xem kết quả mà không ghi lại.
+3. **Đánh giá theo hai nhóm:** luôn tách vật đứng yên và vật di chuyển; thêm cảnh báo box ma khi point count thấp hoặc vật biến mất/occlusion.
+4. **CVAT phải được kiểm chứng sớm:** nếu import/edit/export không qua fixture thì chốt fallback BEV, không dồn rủi ro tới cuối dự án.
+5. **Mỗi ngày ghép một lát cắt dọc:** loader → propagation → evaluation → export/demo; không chờ từng module hoàn thiện riêng.
+6. **Mốc đóng băng:** cuối 11/12 chỉ sửa lỗi; không thêm feature mới. Point-cloud refinement là giai đoạn 3, detector/keyframe suggestion là giai đoạn 4 sau pilot.
+
+### Roadmap kỹ thuật 4 giai đoạn
+
+1. **Hình học:** ego-pose đúng, dimensions khóa theo track, stationary object chỉ vẽ một lần.
+2. **Chuyển động:** interpolation, constant-velocity extrapolation, mô hình rẽ khi đủ dữ liệu.
+3. **Bám điểm:** tinh chỉnh center/yaw/ground height theo point cloud để chịu ego-pose nhiễu.
+4. **Model:** detector 3D pretrained và gợi ý nơi cần thêm keyframe sau pilot.
+
+Mỗi owner gửi cuối ngày: `Done`, `Evidence`, `Blocked`, `Next`. Không commit raw data, credential, video lớn hoặc số liệu benchmark không có file chứng minh.
+
+---
+
 ## Technical contract
 
 Transformation vật đứng yên phải đi theo chuỗi:
@@ -124,11 +156,12 @@ Dùng cùng sequence, object ID, frame range và keyframe ban đầu cho mọi m
 | Method | Ý nghĩa |
 |---|---|
 | A — Copy box | Copy cuboid trước đó, không bù chuyển động |
+| Baseline — Interpolation không bù ego | Nội suy trong hệ cảm biến, dùng để so với cách mặc định của tool |
 | B — Ego-pose | Bù chuyển động của ego-vehicle |
 | C — Ego-pose + interpolation | Bù ego-pose và nội suy object motion |
 | Manual | Reference theo protocol cố định |
 
-Báo cáo tối thiểu: 3D IoU, center error (m), yaw error (độ), ID continuity, correction rate và time/object hoặc time/sequence. Luôn tách vật đứng yên và vật di chuyển.
+Báo cáo chính là tỉ lệ box không phải vẽ và không phải sửa. Báo cáo phụ gồm 3D IoU, center error, yaw error, dimension consistency, ghost-box count và time/object; luôn tách stationary/moving. Keyframe budget phải chạy ở 0,5 / 1 / 2 / 4 / 8 giây. Ngưỡng đề xuất `center ≤ 0,3 m`, `yaw ≤ 5°`, IoU `≥ 0,7` cho ô tô và `≥ 0,5` cho pedestrian/bike chỉ được gọi là giả định cho tới khi đo trên dữ liệu.
 
 ## Cấu trúc repo
 
