@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EgoProp 3D · LiDAR BEV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111d23;color:#edf5f4;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1920px;margin:auto;padding:clamp(8px,1vw,20px)}header,footer,.layers{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between}h1{margin:0;font-size:clamp(24px,4vw,38px)}#scene,small{color:#aac1c6}canvas{width:100%;height:clamp(350px,73vh,1100px);display:block;background:#081318;border:1px solid #38505b}
+.layers,footer{padding:14px 0}label{cursor:pointer}button{border:1px solid #607c84;background:#213740;color:inherit;border-radius:5px;padding:8px 16px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+input[type=range]{flex:1;min-width:100px;accent-color:#81e0cf}small{display:block;overflow-wrap:anywhere}output{font-variant-numeric:tabular-nums}
+main{height:100vh;height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+canvas{min-height:0;min-width:0;height:100%;touch-action:none}canvas.dragging{cursor:grabbing}
+.layers,footer{padding:4px 0;gap:4px 12px}
+@media(max-height:500px){h1{font-size:20px}.layers,footer{padding:1px 0}button{padding:2px 8px}small{font-size:11px}}
+</style>
+<main><header><h1>EgoProp 3D</h1><span id="scene"></span></header>
+<div class="layers" aria-label="Các lớp cuboid"></div>
+<div class="layers"><label style="color:#b999ff"><input type="checkbox" id="history" checked> Điểm từ sample trước <span id="historyCount"></span></label>
+<label><input type="checkbox" id="closeup"> Cận cảnh xe</label>
+<label>Thu phóng <input id="zoom" type="range" min="25" max="800" step="1" value="100"> <output id="zoomValue" for="zoom">100%</output></label>
+<button id="resetView">Vừa khung</button></div>
+<canvas title="Cuộn để zoom tại con trỏ. Giữ chuột giữa và kéo để di chuyển." aria-label="Point cloud LiDAR và đường viền cuboid nhìn từ trên xuống"></canvas>
+<footer><button id="prev">Trước</button><input type="range" aria-label="Chọn sample" id="slider" min="0" value="0">
+<button id="next">Sau</button><output id="status" aria-live="polite"></output></footer><small id="detail"></small></main>
+<script id="dataset" type="application/json">__BEV_DATA__</script>
+<script>
+const {meta, target, frames} = JSON.parse(document.querySelector('#dataset').textContent);
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const slider = document.querySelector('#slider');
+const styles = [
+  {id:'A', title:'A · Copy box', color:'#ffae67', dash:[]},
+  {id:'B', title:'B · Ego-pose', color:'#51e2c8', dash:[]},
+  {id:'GT', title:'GT · Nhãn chuẩn', color:'#f2efaa', dash:[5,4]}
+];
+const cloud = frames.map(f => new Float32Array(Uint8Array.from(atob(f.xy), c => c.charCodeAt(0)).buffer));
+const corners = frames.flatMap(f => [...Object.values(f.boxes).flat(),f.ego.xy]);
+const xs = corners.map(p=>p[0]), ys = corners.map(p=>p[1]);
+const xMin=Math.min(...xs)-5, xMax=Math.max(...xs)+5, yMin=Math.min(...ys)-5, yMax=Math.max(...ys)+5;
+const centerX=(xMin+xMax)/2, centerY=(yMin+yMax)/2;
+for (const style of styles) {
+  const label=document.createElement('label'), input=document.createElement('input');
+  input.type='checkbox'; input.checked=true; input.addEventListener('change',draw);
+  label.style.color=style.color; label.append(input,style.title);
+  document.querySelector('.layers').append(label); style.input=input;
+}
+document.querySelector('#scene').textContent=meta.scene+' · LIDAR_TOP';
+const vehicleLabel=document.createElement('label');
+const vehicleToggle=document.createElement('input');
+const vehicleCount=document.createElement('span');
+vehicleToggle.type='checkbox';vehicleToggle.checked=true;
+vehicleToggle.addEventListener('change',draw);
+vehicleLabel.style.color='#ff8cc9';
+vehicleLabel.append(vehicleToggle,vehicleCount);
+document.querySelector('.layers').append(vehicleLabel);
+slider.max=frames.length-1;
+const historyToggle=document.querySelector('#history'), closeup=document.querySelector('#closeup');
+let panX=0, panY=0, currentScale=1, drag=null;
+historyToggle.onchange=draw;
+closeup.onchange=()=>{panX=0;panY=0;zoom.value=100;draw();};
+const zoom=document.querySelector('#zoom');
+zoom.oninput=draw;
+document.querySelector('#resetView').onclick=()=>{
+  panX=0;panY=0;zoom.value=100;closeup.checked=false;draw();
+};
+canvas.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const before=Number(zoom.value);
+  const units=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
+  zoom.value=String(Math.round(before*Math.exp(-event.deltaY*units*0.002)));
+  const after=Number(zoom.value);
+  if(before===after)return;
+  const rect=canvas.getBoundingClientRect();
+  const offsetX=event.clientX-rect.left-canvas.clientLeft-canvas.clientWidth/2;
+  const offsetY=event.clientY-rect.top-canvas.clientTop-canvas.clientHeight/2;
+  const shift=(1-before/after)/currentScale;
+  panX+=offsetX*shift;panY-=offsetY*shift;draw();
+},{passive:false});
+canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==1)return;
+  event.preventDefault();canvas.setPointerCapture(event.pointerId);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  panX-=(event.clientX-drag.x)/currentScale;panY+=(event.clientY-drag.y)/currentScale;
+  drag.x=event.clientX;drag.y=event.clientY;draw();
+});
+canvas.addEventListener('lostpointercapture',()=>{drag=null;canvas.classList.remove('dragging');});
+canvas.addEventListener('auxclick',event=>{if(event.button===1)event.preventDefault();});
+function draw(){
+  const i=Number(slider.value), frame=frames[i], w=canvas.clientWidth, h=canvas.clientHeight;
+  const dpr=window.devicePixelRatio || 1;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const gt=frame.boxes.GT;
+  const baseX=closeup.checked?gt.reduce((sum,p)=>sum+p[0],0)/gt.length:centerX;
+  const baseY=closeup.checked?gt.reduce((sum,p)=>sum+p[1],0)/gt.length:centerY;
+  const viewX=baseX+panX, viewY=baseY+panY;
+  const span=Math.max(...gt.map(p=>Math.hypot(p[0]-baseX,p[1]-baseY)))*3;
+  const fitScale=closeup.checked?Math.min(w,h)/span:Math.min(w/(xMax-xMin),h/(yMax-yMin));
+  const scale=fitScale*Number(zoom.value)/100;
+  currentScale=scale;
+  document.querySelector('#zoomValue').textContent=zoom.value+'%';
+  const px=x=>w/2+(x-viewX)*scale, py=y=>h/2-(y-viewY)*scale;
+  ctx.strokeStyle='#21313a';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=Math.floor((viewX-w/2/scale)/5)*5;px(x)<w;x+=5){ctx.moveTo(px(x),0);ctx.lineTo(px(x),h);}
+  for(let y=Math.floor((viewY-h/2/scale)/5)*5;py(y)>0;y+=5){ctx.moveTo(0,py(y));ctx.lineTo(w,py(y));}
+  ctx.stroke();ctx.fillStyle='#93aab3';
+  const xy=cloud[i];
+  for(let j=0;j<xy.length;j+=2){const x=px(xy[j]), y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.6,1.6);}
+  for(const style of styles){
+    const polygon=frame.boxes[style.id];style.input.disabled=!polygon;
+    if(!polygon||!style.input.checked)continue;
+    ctx.setLineDash(style.dash);ctx.lineWidth=style.id==='GT'?2:4;ctx.strokeStyle=style.color;
+    ctx.beginPath();polygon.forEach(([x,y],j)=>j?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)));
+    ctx.closePath();ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // The blue marker indicates pose; its size stays readable at every zoom.
+  ctx.save();ctx.strokeStyle='#78bbff';ctx.fillStyle='#78bbff';ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let k=0;k<=i;k++){
+    const [x,y]=frames[k].ego.xy;
+    if(k===0)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y));
+  }
+  ctx.stroke();
+  const [egoX,egoY]=frame.ego.xy;
+  ctx.translate(px(egoX),py(egoY));ctx.rotate(-frame.ego.yaw);
+  ctx.beginPath();ctx.roundRect(-12,-6,24,12,4);ctx.fill();
+  ctx.fillStyle='#123449';ctx.fillRect(2,-4,4,8);
+  ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(7,-3);ctx.lineTo(7,3);ctx.fill();ctx.restore();
+  document.querySelector('#historyCount').textContent='('+frame.historyXY.length+')';
+  historyToggle.disabled=frame.historyXY.length===0;
+  if(historyToggle.checked){
+    ctx.fillStyle='#b999ff';
+    for(const [x,y] of frame.historyXY){
+      ctx.beginPath();ctx.arc(px(x),py(y),2.6,0,2*Math.PI);ctx.fill();
+    }
+  }
+  vehicleCount.textContent='Điểm LiDAR trong box GT ('+frame.vehicleIndices.length+')';
+  if(vehicleToggle.checked){
+    ctx.fillStyle='#ff8cc9';ctx.strokeStyle='#321628';ctx.lineWidth=1;
+    for(const index of frame.vehicleIndices){
+      ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3,0,2*Math.PI);
+      ctx.fill();ctx.stroke();
+    }
+  }
+  document.querySelector('#prev').disabled=i===0;document.querySelector('#next').disabled=i===frames.length-1;
+  document.querySelector('#status').textContent='Sample '+frame.sample+(i===0?' · Keyframe':'');
+  document.querySelector('#detail').textContent='Xanh dương: xe ego và quỹ đạo · Lưới 5 m · Hệ LiDAR cố định tại sample đầu · '+xy.length/2+' điểm · Frame '+frame.token+' · Object '+target;
+}
+function move(delta){slider.value=Number(slider.value)+delta;draw();}
+document.querySelector('#prev').onclick=()=>move(-1);
+document.querySelector('#next').onclick=()=>move(1);
+slider.oninput=draw;new ResizeObserver(draw).observe(canvas);draw();
+</script></html>

@@ -229,6 +229,14 @@ Phần này chưa có CVAT export, confidence hoặc UI review. File prediction 
 
 Đã bổ sung [kiểm chứng nuScenes thật](docs/nuscenes_verification.md) trên 5 scene, 201 sample và 11.869 box GT. Chạy lại bằng `scripts/verify_nuscenes.py`; báo cáo nêu kết quả theo gap, stationary/moving, kiểm tra devkit và các giới hạn. Đây là tỷ lệ đạt ngưỡng hình học, chưa phải thời gian tiết kiệm đo bằng user test.
 
+Sau khi tái tạo dữ liệu theo [T02](handoffs/T02.md), chạy lệnh dưới đây từ gốc repo để đóng gói sáu sample gồm point cloud, GT và prediction A/B thành một file HTML offline.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/build_bev.py --data data/nuscenes --run results/t01-scene-0655
+```
+
+Mở `results/t01-scene-0655/bev.html` bằng trình duyệt. [Bàn giao demo BEV](handoffs/T13.md) mô tả cách kiểm tra các lớp và phạm vi đã chạy.
+
 Demo nên dưới 3 phút: chạy copy-box để cho thấy drift, chạy ego-pose cho object đứng yên, chạy interpolation cho object di chuyển, mở output trong CVAT, rồi hiển thị time saved và edited frames. Luôn có video/screenshot fallback và chạy được offline.
 
 ## Business case
