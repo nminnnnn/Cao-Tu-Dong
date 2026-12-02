@@ -49,8 +49,21 @@ def make_demo(data: Path, run: Path) -> Path:
         layers[layer] = boxes
 
     frames = []
+    # Keep the map fixed to the first LiDAR pose so ego motion is visible.
+    scene_from_global = np.linalg.inv(segment[0]["global_from_lidar"])
+    tables = data / meta["dataset"]
+    sample_data = {r["token"]: r for r in json.loads((tables / "sample_data.json").read_text())}
+    ego_poses = {r["token"]: r for r in json.loads((tables / "ego_pose.json").read_text())}
+    history_in_object = np.empty((0, 3))
     for sample, frame in enumerate(segment, start):
         token = frame["frame_id"]
+        lidar = sample_data[frame["lidar_token"]]
+        pose = ego_poses[lidar["ego_pose_token"]]
+        if lidar["sample_token"] != token or pose["timestamp"] != frame["timestamp_us"]:
+            raise ValueError(f"Ego pose/frame mismatch at {token}")
+        ego_center, ego_rotation = reframe_box(np.array(pose["translation"]), Quaternion(pose["rotation"]), scene_from_global)
+        forward = ego_rotation.rotation_matrix[:, 0]
+        scene_from_lidar = scene_from_global @ frame["global_from_lidar"]
         local_from_global = np.linalg.inv(frame["global_from_lidar"])
         outlines = {}
         for layer, boxes in layers.items():
@@ -59,7 +72,7 @@ def make_demo(data: Path, run: Path) -> Path:
                 continue
             if box.coordinate_frame != "global" or box.timestamp != frame["timestamp_us"] / 1e6:
                 raise ValueError(f"{layer}: incorrect coordinates or timestamp at {token}")
-            outlines[layer] = footprint(box, local_from_global)
+            outlines[layer] = footprint(box, scene_from_global)
         points = LidarPointCloud.from_file(str(data / frame["lidar_path"])).points
         if points.shape[1] != frame["points"] or not np.isfinite(points[:3]).all():
             raise ValueError(f"Invalid LiDAR sweep at {token}")
@@ -70,9 +83,15 @@ def make_demo(data: Path, run: Path) -> Path:
         )
         gt_local = Box(center, [gt.dimension_width, gt.dimension_length, gt.dimension_height], rotation)
         vehicle_indices = np.flatnonzero(points_in_box(gt_local, points[:3])).tolist()
-        xy = points[:2].T.astype("<f4").tobytes()
+        # Store returns in the object's frame, then align them to the current GT pose.
+        history_local = history_in_object @ rotation.rotation_matrix.T + center
+        history_xy = (history_local @ scene_from_lidar[:3, :3].T + scene_from_lidar[:3, 3])[:, :2]
+        current_in_object = (points[:3, vehicle_indices].T - center) @ rotation.rotation_matrix
+        history_in_object = np.vstack((history_in_object, current_in_object))
+        xy = (scene_from_lidar[:2, :3] @ points[:3] + scene_from_lidar[:2, 3:4]).T.astype("<f4").tobytes()
         frames.append(dict(sample=sample, token=token, boxes=outlines, vehicleIndices=vehicle_indices,
-                           xy=base64.b64encode(xy).decode("ascii")))
+                           ego=dict(xy=ego_center[:2].tolist(), yaw=float(np.arctan2(forward[1], forward[0]))),
+                           historyXY=history_xy.tolist(), xy=base64.b64encode(xy).decode("ascii")))
     payload = json.dumps(dict(meta=meta, target=target, frames=frames), allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "demo/bev.html").read_text(encoding="utf-8")
     output = run / "bev.html"
