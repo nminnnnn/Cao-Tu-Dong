@@ -1,0 +1,21 @@
+{
+  "dataset": "v1.0-mini",
+  "scenes": [
+    "scene-0655",
+    "scene-0796",
+    "scene-0103",
+    "scene-0061",
+    "scene-0553"
+  ],
+  "git_commit": "6821ff5",
+  "time_utc": "2026-12-02T18:01:18.603615+00:00",
+  "source_sha256": {
+    "src/propagation/methods.py": "ff5961e02ee14049886f6f06d2a8f8f813deb91b514253d62d7dac38a633f125",
+    "scripts/run_propagation.py": "b50278e8ec246ec5525c34e7daece72b6b27430e0e7b59962d49cb6cf44c080b",
+    "scripts/verify_nuscenes.py": "315a215a502e76a4f9cde618a924c17a449dfba33725c9fb74e7563ef8b6acfa",
+    "src/evaluation/scoring.py": "f0d89eea68a694c38852ab73b33fe15e03332e47e5c44e6a0ec6442cde32520b",
+    "configs/evaluation.json": "4137a6ac97270be374c86904eba5b21496616917f7f667a4751c5a28e372ec77"
+  },
+  "thresholds": "unchanged configs/evaluation.json",
+  "n_objects_policy": "sum scene-local tracks, not unique across scenes"
+}
