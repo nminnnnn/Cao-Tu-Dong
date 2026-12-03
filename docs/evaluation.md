@@ -92,7 +92,7 @@ Kết quả ghi vào `results/<run-id>/<method>/`: `summary.csv`, `boxes.csv`, `
 
 ## 7. Giới hạn đã biết
 
-- Bộ chấm mới được kiểm bằng test đơn vị và dữ liệu tổng hợp; **chưa chạy trên nuScenes thật** vì chờ loader và `data/README.md` mở rộng (Thịnh).
-- Chưa đối chiếu IoU 3D với hàm của `nuscenes-devkit`; nên so sánh vài cặp box khi devkit có sẵn.
+- Đã chạy trên nuScenes mini thật theo [báo cáo kiểm chứng](nuscenes_verification.md); protocol/threshold vẫn cần nhóm review trước khi dùng làm kết quả chính thức.
+- Đã [đối chiếu IoU với devkit](iou_devkit_verification.md): aligned IoU khớp trực tiếp `scale_iou`; IoU giữ nguyên tâm/yaw đối chiếu với đỉnh box devkit + Shapely trên 8.000 cặp. Devkit `scale_iou` giả định cùng tâm/hướng nên không dùng thay thế IoU hình học của repo. Chưa kiểm chứng roll/pitch.
 - Chưa có thời gian thao tác: số đo thời gian là việc của T06 và T16, chỉ là số tham khảo.
 - Dự đoán và GT phải cùng `coordinate_frame`; bộ chấm không tự đổi hệ toạ độ.

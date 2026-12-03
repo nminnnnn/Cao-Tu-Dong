@@ -229,6 +229,27 @@ Với dữ liệu thật, lấy `manifest.json` và `scene_gt.json` từ [T02](h
 
 Đã bổ sung [kiểm chứng nuScenes thật](docs/nuscenes_verification.md) trên 5 scene, 201 sample và 11.869 box GT. Chạy lại bằng `scripts/verify_nuscenes.py`; báo cáo nêu kết quả theo gap, stationary/moving, kiểm tra devkit và các giới hạn. Đây là tỷ lệ đạt ngưỡng hình học, chưa phải thời gian tiết kiệm đo bằng user test.
 
+### Đối chiếu IoU với nuScenes devkit
+
+Đã kiểm tra lấy mẫu **8.000 cặp prediction–GT trên 5 scene**, dùng `nuscenes-devkit==1.2.0`:
+
+| Phép đối chiếu | Sai lệch tuyệt đối lớn nhất |
+|---|---:|
+| IoU sau khi căn tâm/hướng so với `scale_iou` của devkit | 0 |
+| IoU giữ nguyên tâm/yaw so với đỉnh box devkit + Shapely | ≈ 1,963 × 10⁻⁸ |
+
+Tất cả đạt dung sai số học `1e-7`; **65 test Python đã qua**. `scale_iou` chỉ so kích thước khi giả định box cùng tâm/hướng, nên không thay thế IoU hình học của repo. Phép kiểm có pose dùng `Box.corners()`/`bottom_corners()` của devkit kết hợp Shapely, trong phạm vi cuboid chỉ có yaw; chưa kiểm chứng roll/pitch. Metric và ngưỡng strict/loose được giữ nguyên.
+
+Sau khi tái tạo run đầu vào theo [kiểm chứng nuScenes](docs/nuscenes_verification.md), chạy:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_iou_devkit.py --verification-run results/binhan-nuscenes-20261203-v2 --out results/binhan-iou-devkit-20261203
+```
+
+Chọn tên output mới nếu thư mục đã tồn tại. Kết quả gồm `pairs.csv`, `summary.csv`, `report.json`. Xem [báo cáo và giới hạn phép kiểm](docs/iou_devkit_verification.md), [bảng tổng hợp bàn giao](handoffs/T09/iou-devkit/summary.csv).
+
+### Dựng BEV từ run T02
+
 Sau khi tái tạo dữ liệu theo [T02](handoffs/T02.md), chạy lệnh dưới đây từ gốc repo để đóng gói sáu sample gồm point cloud, GT và prediction A/B thành một file HTML offline.
 
 ```powershell
