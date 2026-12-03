@@ -1,4 +1,4 @@
-"""Build a self-contained offline BEV from one T02 run."""
+"""Build an offline T02 BEV, optionally overlaying a fixed multi-keyframe prediction run."""
 import argparse
 import base64
 import json
@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from evaluation.cuboid import Cuboid, index_boxes
 from evaluation.geometry import bev_corners
 from propagation.geometry import reframe_box
+from propagation.review_io import load_review_predictions
 
 
 def footprint(box: Cuboid, lidar_from_global: np.ndarray) -> list[list[float]]:
@@ -23,7 +24,7 @@ def footprint(box: Cuboid, lidar_from_global: np.ndarray) -> list[list[float]]:
     return (global_corners @ lidar_from_global.T)[:, :2].tolist()
 
 
-def make_demo(data: Path, run: Path) -> Path:
+def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Path | None = None) -> Path:
     def read(name: str):
         return json.loads((run / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -47,6 +48,13 @@ def make_demo(data: Path, run: Path) -> Path:
         if set(boxes) != {(target, token) for token in wanted}:
             raise ValueError(f"{filename}: unexpected object or frame IDs")
         layers[layer] = boxes
+
+    if predictions is not None:
+        prediction_target, review_keyframes, review_layers = load_review_predictions(predictions, segment)
+        if prediction_target != target:
+            raise ValueError("Prediction object does not match T02 target")
+        layers.update(review_layers)
+        keyframes = review_keyframes
 
     frames = []
     # Keep the map fixed to the first LiDAR pose so ego motion is visible.
@@ -89,12 +97,14 @@ def make_demo(data: Path, run: Path) -> Path:
         current_in_object = (points[:3, vehicle_indices].T - center) @ rotation.rotation_matrix
         history_in_object = np.vstack((history_in_object, current_in_object))
         xy = (scene_from_lidar[:2, :3] @ points[:3] + scene_from_lidar[:2, 3:4]).T.astype("<f4").tobytes()
-        frames.append(dict(sample=sample, token=token, boxes=outlines, vehicleIndices=vehicle_indices,
+        frames.append(dict(sample=sample, token=token, keyframe=token in keyframes,
+                           boxes=outlines, vehicleIndices=vehicle_indices,
                            ego=dict(xy=ego_center[:2].tolist(), yaw=float(np.arctan2(forward[1], forward[0]))),
                            historyXY=history_xy.tolist(), xy=base64.b64encode(xy).decode("ascii")))
     payload = json.dumps(dict(meta=meta, target=target, frames=frames), allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "demo/bev.html").read_text(encoding="utf-8")
-    output = run / "bev.html"
+    output = output if output is not None else run / "bev.html"
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template.replace("__BEV_DATA__", payload), encoding="utf-8")
     return output
 
@@ -103,5 +113,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--predictions", type=Path, help="fixed/ directory from run_propagation.py")
+    parser.add_argument("--out", type=Path, help="Optional HTML output path")
     args = parser.parse_args()
-    print(make_demo(args.data, args.run))
+    print(make_demo(args.data, args.run, args.predictions, args.out))
