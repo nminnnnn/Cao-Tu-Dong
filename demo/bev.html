@@ -1,155 +1,82 @@
 <!doctype html>
-<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EgoProp 3D · LiDAR BEV</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EgoProp 3D · LiDAR Studio</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111d23;color:#edf5f4;font:16px/1.5 system-ui,sans-serif}
-main{max-width:1920px;margin:auto;padding:clamp(8px,1vw,20px)}header,footer,.layers{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header{justify-content:space-between}h1{margin:0;font-size:clamp(24px,4vw,38px)}#scene,small{color:#aac1c6}canvas{width:100%;height:clamp(350px,73vh,1100px);display:block;background:#081318;border:1px solid #38505b}
-.layers,footer{padding:14px 0}label{cursor:pointer}button{border:1px solid #607c84;background:#213740;color:inherit;border-radius:5px;padding:8px 16px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
-input[type=range]{flex:1;min-width:100px;accent-color:#81e0cf}small{display:block;overflow-wrap:anywhere}output{font-variant-numeric:tabular-nums}
-main{height:100vh;height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
-canvas{min-height:0;min-width:0;height:100%;touch-action:none}canvas.dragging{cursor:grabbing}
-.layers,footer{padding:4px 0;gap:4px 12px}
-@media(max-height:500px){h1{font-size:20px}.layers,footer{padding:1px 0}button{padding:2px 8px}small{font-size:11px}}
-</style>
-<main><header><h1>EgoProp 3D</h1><span id="scene"></span></header>
-<div class="layers" aria-label="Các lớp cuboid"></div>
-<div class="layers"><label style="color:#b999ff"><input type="checkbox" id="history" checked> Điểm từ sample trước <span id="historyCount"></span></label>
-<label><input type="checkbox" id="closeup"> Cận cảnh xe</label>
-<label>Thu phóng <input id="zoom" type="range" min="25" max="800" step="1" value="100"> <output id="zoomValue" for="zoom">100%</output></label>
-<button id="resetView">Vừa khung</button></div>
-<canvas title="Cuộn để zoom tại con trỏ. Giữ chuột giữa và kéo để di chuyển." aria-label="Point cloud LiDAR và đường viền cuboid nhìn từ trên xuống"></canvas>
-<footer><button id="prev">Trước</button><input type="range" aria-label="Chọn sample" id="slider" min="0" value="0">
-<button id="next">Sau</button><output id="status" aria-live="polite"></output></footer><small id="detail"></small></main>
+:root{color-scheme:dark;--bg:#0c1017;--panel:#141b25;--line:#273140;--text:#e8eef6;--muted:#94a3b8;--mint:#64e6b6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 'Segoe UI',system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:var(--text);background:#1b2533;border:1px solid var(--line);border-radius:9px;padding:8px 12px;transition:background .15s}button:hover:not(:disabled){background:#293548;border-color:#586a83}button:disabled{opacity:.3;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}input[type=range]{accent-color:var(--mint);cursor:pointer;min-width:0}input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;margin:0;flex-shrink:0}select,input[type=number]{color:var(--text);background:#101720;border:1px solid var(--line);border-radius:7px;padding:6px 8px}small,.muted{color:var(--muted)}[hidden]{display:none!important}
+main{height:100dvh;min-height:600px;max-width:1920px;margin:auto;padding:20px 24px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}header,.brand,.header-right{display:flex;align-items:center;gap:12px}header{justify-content:space-between}.brandmark{width:42px;height:42px;border:1px solid #4e796e;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#243b3b,#192329);color:var(--mint)}.brandmark svg{width:25px;height:25px}h1{font-size:20px;line-height:1.2;letter-spacing:-.6px;margin:0}.brand p{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:4px 0 0}#scene{font-size:13px;color:#c2cfdf}.offline{font-size:11px;color:#a3b7ad;border:1px solid #2c443e;border-radius:20px;padding:5px 10px;white-space:nowrap}.offline:before{content:'';display:inline-block;width:6px;height:6px;background:var(--mint);border-radius:50%;margin-right:7px}
+.workspace{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;min-height:0}.sidebar{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:auto;scrollbar-width:thin}.section{padding:18px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.eyebrow{color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.8px;margin:0 0 12px}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.section-heading .eyebrow{margin-bottom:0}.counter{font-size:10px;color:var(--mint);background:#203d35;padding:2px 7px;border-radius:6px}.presets{display:flex;gap:6px;margin:14px 0 10px}.presets button{flex:1;font-size:11px;padding:6px}.layer{display:flex;align-items:center;gap:10px;padding:9px 8px;border:1px solid transparent;border-radius:8px;cursor:pointer;margin:3px -8px}.layer:hover{background:#1c2735}.layer:has(input:checked){background:#1b2930;border-color:#314b4a}.layer.disabled{opacity:.4}.swatch{width:18px;height:3px;border-radius:2px;background:var(--layer);flex-shrink:0}.layer-name{flex:1;font-size:12px}.layer-code{color:var(--layer);font-size:10px;font-weight:700}.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:12px;margin:12px 0}.toggle-copy{display:flex;flex-direction:column;gap:2px}.toggle small{font-size:10px}.range-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}.range-full{width:100%;margin:0}.segmented{display:flex;padding:3px;background:#0e141e;border:1px solid var(--line);border-radius:9px;gap:3px}.segmented button{flex:1;border:0;background:transparent;font-size:11px;padding:7px 5px}.segmented button[aria-pressed=true]{background:#2a3e42;color:var(--mint)}.zoom-row{display:flex;gap:10px;align-items:center;margin-top:14px}.zoom-row input{width:100%}.zoom-row output{min-width:39px;font-size:11px;text-align:right}.full-button{width:100%;font-size:12px;margin-top:12px}.info-line{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-top:8px}.info-line strong{font-weight:500;color:#d1dce9}.token{font:10px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:#9eafc3;white-space:pre-wrap}details summary{cursor:pointer;font-size:11px;color:var(--muted)}.keyboard{font-size:10px;color:#7e91a9;margin:14px 0 0}kbd{border:1px solid #39465a;border-bottom-width:2px;border-radius:4px;padding:1px 4px;color:#aebdd0;font:10px system-ui}
+.stage{position:relative;min-width:0;min-height:0;background:#0a111a;border:1px solid var(--line);border-radius:15px;overflow:hidden}.stage-top{position:absolute;z-index:1;top:16px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}.stage-title{font-size:10px;letter-spacing:1.7px;color:#8197b3;font-weight:600}.stage-title b{color:#c8d5e7;display:block;letter-spacing:0;font-size:13px;font-weight:500;margin-top:3px}.frame-badge{align-self:start;font-size:11px;color:#b5c5da;padding:6px 10px;border-radius:7px;background:#101d2ddd;border:1px solid #2c415b}.frame-badge.key{background:#17392eeb;border-color:#2b6952;color:#9bf0cd}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas.dragging{cursor:grabbing}.stage-bottom{pointer-events:none;position:absolute;bottom:14px;left:18px;right:18px;display:flex;align-items:end;justify-content:space-between;gap:10px}.gesture-hint{font-size:10px;color:#9db0c6;background:#0b1420d9;padding:6px 9px;border-radius:6px}.scale-indicator{color:#a9bed6;font:10px ui-monospace,monospace;text-align:center;min-width:20px}.scale-indicator:before{content:'';display:block;border:1px solid #6d829d;border-top:0;height:5px;margin-bottom:3px}.stage-warning{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);color:#f2c77d;background:#342b1de8;border:1px solid #76603a;padding:7px 12px;border-radius:8px;font-size:11px;white-space:nowrap;pointer-events:none}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:radial-gradient(ellipse at center,#192c38,#0b121c 70%);z-index:4}.empty h2{font-size:22px;font-weight:500;letter-spacing:-.6px;margin:0 0 10px}.empty p{color:var(--muted);max-width:360px;margin:0 auto 20px;font-size:13px}.upload{display:inline-block;justify-self:center;border-radius:9px;background:var(--mint);color:#10231b;font-weight:600;padding:10px 18px;cursor:pointer}.empty .error{color:#edb089;margin-top:12px;font-size:12px}
+.timeline{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px}.playback{display:flex;align-items:center;gap:6px}.icon-button{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:15px}.play{background:var(--mint);color:#102c21;border-color:var(--mint);width:40px;height:40px}.play:hover:not(:disabled){background:#9af2d1;border-color:#9af2d1}.timeline-main{min-width:0}.timeline-labels{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:3px}.timeline-labels strong{color:#d4e0ef;font-size:12px;font-weight:500}.track-range{position:relative;padding-bottom:11px}#slider{width:100%;margin:5px 0;position:relative;z-index:1;background:transparent}.keyframe-ticks{position:absolute;left:8px;right:8px;height:6px;bottom:2px;pointer-events:none}.tick{position:absolute;width:3px;height:5px;border-radius:2px;background:#658977;transform:translateX(-50%)}.timeline-end{display:flex;gap:14px;align-items:center}.jump-label{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:7px}#frameInput{width:60px;font-size:12px}.timeline-end select{font-size:11px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:1050px){main{padding:14px;gap:12px}.workspace{grid-template-columns:228px minmax(0,1fr);gap:12px}.section{padding:14px}.timeline{gap:12px;padding:12px}.keyboard{display:none}.header-right{gap:10px}}
+@media(max-width:720px){main{padding:10px;gap:10px;min-height:720px}.brand p{font-size:9px}h1{font-size:18px}.brandmark{width:34px;height:34px}.header-right{flex-direction:column;align-items:end;gap:2px}#scene{font-size:11px}.offline{font-size:9px;padding:3px 7px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) 224px;gap:10px}.stage{grid-row:1}.sidebar{grid-row:2;display:flex;overflow:auto}.section{flex:0 0 210px;border-bottom:0;border-right:1px solid var(--line);padding:12px}.section:last-child{display:none}.layer{padding:4px 8px;margin:0 -6px}.layer-name{font-size:11px}.presets{margin:8px 0 5px}.eyebrow{margin-bottom:6px}.toggle{margin:8px 0}.timeline{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px}.timeline-end{grid-column:1/-1;justify-content:space-between}.stage-top{top:12px;left:12px;right:12px}.stage-bottom{left:12px;right:12px}.gesture-hint{font-size:9px}.stage-warning{font-size:10px;max-width:95%;white-space:normal;text-align:center}.section-heading .counter{display:none}}
+</style></head><body>
+<main>
+<header><div class="brand"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v10"/></svg></div><div><h1>EgoProp <span style="color:var(--mint)">3D</span></h1><p>LiDAR review studio</p></div></div><div class="header-right"><span id="scene">LiDAR · Bird’s-eye view</span><span class="offline">Offline workspace</span></div></header>
+<div class="workspace">
+<aside class="sidebar" aria-label="Điều khiển hiển thị">
+<section class="section"><div class="section-heading"><h2 class="eyebrow">So sánh cuboid</h2><span id="layerCount" class="counter">—</span></div><div class="presets"><button id="compare" title="Chỉ hiện phương pháp C và nhãn chuẩn">C + GT</button><button id="showAll">Tất cả</button></div><div id="layerList"></div></section>
+<section class="section"><h2 class="eyebrow">Góc nhìn</h2><div class="segmented"><button id="focusTarget" aria-pressed="true" title="Cận cảnh vật thể · phím 1">Cận cảnh vật</button><button id="focusScene" aria-pressed="false" title="Toàn cảnh · phím 2">Toàn cảnh</button></div><input class="sr-only" type="checkbox" id="closeup" checked tabindex="-1" aria-label="Cận cảnh vật thể"><div class="zoom-row"><input id="zoom" aria-label="Thu phóng" type="range" min="25" max="800" step="1" value="100"><output id="zoomValue" for="zoom">100%</output></div><button id="resetView" class="full-button" title="Căn lại góc nhìn · phím F">↗ Căn lại góc nhìn</button></section>
+<section class="section"><h2 class="eyebrow">Point cloud</h2><label class="toggle"><span class="toggle-copy">Điểm trong box GT<small>Màu hồng · <span id="vehicleCount">0</span> điểm</small></span><input id="vehicle" type="checkbox" checked></label><label class="toggle"><span class="toggle-copy">Điểm từ frame trước<small>Căn theo GT · <span id="historyCount">0</span> điểm</small></span><input type="checkbox" id="history" checked></label><div class="range-label"><span>Độ sáng nền điểm</span><span id="opacityValue">65%</span></div><input id="pointOpacity" class="range-full" aria-label="Độ sáng point cloud" type="range" min="10" max="100" value="65"></section>
+<section class="section"><h2 class="eyebrow">Frame hiện tại</h2><div class="info-line"><span class="muted">Điểm LiDAR</span><strong id="pointCount">—</strong></div><div class="info-line"><span class="muted">Loại frame</span><strong id="frameType">—</strong></div><div class="info-line"><span class="muted">Hệ hiển thị</span><strong>LiDAR frame đầu</strong></div><details style="margin-top:14px"><summary>Định danh dữ liệu</summary><p id="detail" class="token"></p></details><p class="keyboard"><kbd>←</kbd> <kbd>→</kbd> Chuyển frame<br><kbd>Space</kbd> Phát / dừng · <kbd>F</kbd> Căn lại</p></section>
+</aside>
+<section class="stage" aria-label="Vùng xem LiDAR"><div class="stage-top"><div class="stage-title">BIRD’S-EYE VIEW<b id="viewTitle">Cận cảnh vật thể</b></div><span id="status" class="frame-badge" aria-live="polite">Chờ dữ liệu</span></div><canvas title="Kéo chuột để di chuyển. Cuộn để thu phóng." aria-label="Point cloud LiDAR và cuboid từ trên xuống"></canvas><div id="noReturns" class="stage-warning" hidden>Không có điểm LiDAR trong box GT ở frame này</div><div class="stage-bottom"><span class="gesture-hint">Kéo để di chuyển &nbsp;·&nbsp; Cuộn để zoom</span><span id="scaleBar" class="scale-indicator">5 m</span></div><div id="emptyState" class="empty"><h2>Mở không gian LiDAR của bạn</h2><p>Chọn bản demo đã có dữ liệu để xem point cloud, so sánh cuboid và duyệt các frame.</p><label class="upload" for="openDemo">Chọn file demo HTML</label><input id="openDemo" class="sr-only" type="file" accept=".html,.htm"><div id="loadError" class="error" role="alert"></div></div></section>
+</div>
+<footer class="timeline" aria-label="Timeline"><div class="playback"><button id="prev" class="icon-button" title="Frame trước · ←" aria-label="Frame trước" disabled>‹</button><button id="play" class="icon-button play" title="Phát / dừng · Space" aria-label="Phát" aria-pressed="false" disabled>▶</button><button id="next" class="icon-button" title="Frame tiếp · →" aria-label="Frame tiếp" disabled>›</button></div><div class="timeline-main"><div class="timeline-labels"><strong id="timelineTitle">Chưa có dữ liệu</strong><span id="frameTotal">—</span></div><div class="track-range"><input type="range" aria-label="Chọn frame" id="slider" min="0" max="0" value="0" disabled><div id="keyframeTicks" class="keyframe-ticks"></div></div><div class="timeline-labels"><span id="rangeStart">—</span><span>Vạch xanh · Keyframe</span><span id="rangeEnd">—</span></div></div><div class="timeline-end"><label class="jump-label">Frame <input id="frameInput" aria-label="Đến frame" type="number" min="0" value="0" disabled></label><button id="nextKeyframe" title="Đến keyframe tiếp theo" disabled>Keyframe ›</button><select id="speed" aria-label="Tốc độ phát"><option value="1">1 frame / s</option><option value="2" selected>2 frame / s</option><option value="4">4 frame / s</option></select></div></footer>
+</main>
 <script id="dataset" type="application/json">__BEV_DATA__</script>
 <script>
-const {meta, target, frames} = JSON.parse(document.querySelector('#dataset').textContent);
-const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
-const slider = document.querySelector('#slider');
-const styles = [
-  {id:'A', title:'A · Copy box', color:'#ffae67', dash:[]},
-  {id:'B', title:'B · Ego-pose', color:'#51e2c8', dash:[]},
-  {id:'GT', title:'GT · Nhãn chuẩn', color:'#f2efaa', dash:[5,4]}
-];
-const cloud = frames.map(f => new Float32Array(Uint8Array.from(atob(f.xy), c => c.charCodeAt(0)).buffer));
-const corners = frames.flatMap(f => [...Object.values(f.boxes).flat(),f.ego.xy]);
-const xs = corners.map(p=>p[0]), ys = corners.map(p=>p[1]);
-const xMin=Math.min(...xs)-5, xMax=Math.max(...xs)+5, yMin=Math.min(...ys)-5, yMax=Math.max(...ys)+5;
-const centerX=(xMin+xMax)/2, centerY=(yMin+yMax)/2;
-for (const style of styles) {
-  const label=document.createElement('label'), input=document.createElement('input');
-  input.type='checkbox'; input.checked=true; input.addEventListener('change',draw);
-  label.style.color=style.color; label.append(input,style.title);
-  document.querySelector('.layers').append(label); style.input=input;
+function startViewer({meta,target,frames}){
+  if(!meta||!Array.isArray(frames)||!frames.length||!frames.every(f=>f.boxes?.GT&&f.ego&&f.xy))throw new Error('Dữ liệu demo không hợp lệ. Hãy chọn file BEV đã được tạo.');
+  const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),slider=$('slider'),zoom=$('zoom'),closeup=$('closeup');
+  const styles=[{id:'A',title:'Copy box',color:'#ffb47c',dash:[]},{id:'B',title:'Ego-pose',color:'#7ec8ff',dash:[]},{id:'baseline',title:'Nội suy LiDAR',color:'#bd9dff',dash:[5,4]},{id:'C',title:'Nội suy global',color:'#64e6b6',dash:[]},{id:'GT',title:'Nhãn chuẩn',color:'#f0dfaa',dash:[6,4]}].filter(s=>frames.some(f=>f.boxes[s.id]));
+  const cloud=frames.map(f=>new Float32Array(Uint8Array.from(atob(f.xy),c=>c.charCodeAt(0)).buffer));
+  const corners=frames.flatMap(f=>[...Object.values(f.boxes).flat(),f.ego.xy]),xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  const bounds={left:Math.min(...xs)-5,right:Math.max(...xs)+5,bottom:Math.min(...ys)-5,top:Math.max(...ys)+5};
+  let panX=0,panY=0,currentScale=1,drag=null,timer=null;
+  const keyframes=frames.map((f,i)=>f.keyframe?i:-1).filter(i=>i>=0);
+  for(const s of styles){
+    const label=document.createElement('label');label.className='layer';label.style.setProperty('--layer',s.color);
+    const input=document.createElement('input');input.type='checkbox';input.checked=s.id==='GT'||s.id===(styles.some(x=>x.id==='C')?'C':'B');input.dataset.layer=s.id;input.addEventListener('change',draw);
+    const swatch=document.createElement('span');swatch.className='swatch';if(s.id==='GT')swatch.style.background=`repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)`;
+    const name=document.createElement('span');name.className='layer-name';name.textContent=s.title;const code=document.createElement('span');code.className='layer-code';code.textContent=s.id==='baseline'?'BASE':s.id;
+    label.append(input,swatch,name,code);$('layerList').append(label);s.input=input;s.label=label;
+  }
+  $('compare').textContent=styles.some(s=>s.id==='C')?'C + GT':'B + GT';
+  slider.max=frames.length-1;slider.disabled=false;$('frameInput').disabled=false;$('play').disabled=false;$('nextKeyframe').disabled=!keyframes.length;
+  $('frameInput').min=frames[0].sample;$('frameInput').max=frames.at(-1).sample;$('scene').textContent=meta.scene+' · LIDAR_TOP';$('rangeStart').textContent='Frame '+frames[0].sample;$('rangeEnd').textContent=frames.at(-1).sample;$('frameTotal').textContent=frames.length+' frame · '+keyframes.length+' keyframe';
+  for(const i of keyframes){const tick=document.createElement('span');tick.className='tick';tick.style.left=(frames.length===1?0:i/(frames.length-1)*100)+'%';$('keyframeTicks').append(tick);}
+  function setView(focus){closeup.checked=focus;panX=panY=0;zoom.value=100;draw();}
+  function stop(){clearTimeout(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Phát');$('play').setAttribute('aria-pressed','false');}
+  function schedule(){timer=setTimeout(()=>{if(Number(slider.value)>=frames.length-1){stop();return;}slider.value=Number(slider.value)+1;draw();if(Number(slider.value)===frames.length-1)stop();else schedule();},1000/Number($('speed').value));}
+  function togglePlay(){if(timer!==null){stop();return;}if(Number(slider.value)===frames.length-1)slider.value=0;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Dừng');$('play').setAttribute('aria-pressed','true');draw();schedule();}
+  function seek(index){stop();slider.value=Math.max(0,Math.min(frames.length-1,index));draw();}
+  $('focusTarget').onclick=()=>setView(true);$('focusScene').onclick=()=>setView(false);closeup.onchange=()=>setView(closeup.checked);$('resetView').onclick=()=>setView(closeup.checked);zoom.oninput=draw;
+  $('compare').onclick=()=>{for(const s of styles)s.input.checked=s.id==='GT'||s.id===(styles.some(x=>x.id==='C')?'C':'B');draw();};$('showAll').onclick=()=>{for(const s of styles)s.input.checked=true;draw();};
+  for(const id of ['vehicle','history','pointOpacity'])$(id).oninput=draw;
+  $('prev').onclick=()=>seek(Number(slider.value)-1);$('next').onclick=()=>seek(Number(slider.value)+1);$('play').onclick=togglePlay;slider.oninput=()=>seek(Number(slider.value));
+  $('frameInput').onchange=()=>{const index=frames.findIndex(f=>f.sample===Number($('frameInput').value));if(index>=0)seek(index);else $('frameInput').value=frames[Number(slider.value)].sample;};
+  $('nextKeyframe').onclick=()=>seek(keyframes.find(i=>i>Number(slider.value))??keyframes[0]);$('speed').onchange=()=>{if(timer!==null){clearTimeout(timer);schedule();}};
+  document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(['ArrowLeft','ArrowRight',' ','Home','End','f','F','1','2'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')seek(Number(slider.value)-1);if(e.key==='ArrowRight')seek(Number(slider.value)+1);if(e.key===' ')togglePlay();if(e.key==='Home')seek(0);if(e.key==='End')seek(frames.length-1);if(e.key.toLowerCase()==='f')setView(closeup.checked);if(e.key==='1')setView(true);if(e.key==='2')setView(false);});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();const before=Number(zoom.value),units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoom.value=String(Math.round(before*Math.exp(-e.deltaY*units*.002)));const after=Number(zoom.value);if(before===after)return;const r=canvas.getBoundingClientRect(),shift=(1-before/after)/currentScale;panX+=(e.clientX-r.left-canvas.clientWidth/2)*shift;panY-=(e.clientY-r.top-canvas.clientHeight/2)*shift;draw();},{passive:false});
+  canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.classList.add('dragging');});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;panX-=(e.clientX-drag.x)/currentScale;panY+=(e.clientY-drag.y)/currentScale;drag.x=e.clientX;drag.y=e.clientY;draw();});canvas.addEventListener('lostpointercapture',()=>{drag=null;canvas.classList.remove('dragging');});canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+  function draw(){
+    const i=Number(slider.value),f=frames[i],w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=window.devicePixelRatio||1;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    const gt=f.boxes.GT,baseX=closeup.checked?gt.reduce((s,p)=>s+p[0],0)/gt.length:(bounds.left+bounds.right)/2,baseY=closeup.checked?gt.reduce((s,p)=>s+p[1],0)/gt.length:(bounds.top+bounds.bottom)/2;
+    const viewX=baseX+panX,viewY=baseY+panY,span=Math.max(...gt.map(p=>Math.hypot(p[0]-baseX,p[1]-baseY)))*5,fit=closeup.checked?Math.min(w,h)/Math.max(span,1):Math.min(w/(bounds.right-bounds.left),h/(bounds.top-bounds.bottom));
+    const scale=fit*Number(zoom.value)/100;currentScale=scale;const px=x=>w/2+(x-viewX)*scale,py=y=>h/2-(y-viewY)*scale;
+    const grid=scale>55?1:5;ctx.strokeStyle='#1d2a3a';ctx.lineWidth=1;ctx.beginPath();for(let x=Math.floor((viewX-w/2/scale)/grid)*grid;px(x)<w;x+=grid){ctx.moveTo(px(x),0);ctx.lineTo(px(x),h);}for(let y=Math.floor((viewY-h/2/scale)/grid)*grid;py(y)>0;y+=grid){ctx.moveTo(0,py(y));ctx.lineTo(w,py(y));}ctx.stroke();
+    ctx.fillStyle='#a0b5ce';ctx.globalAlpha=Number($('pointOpacity').value)/100;const xy=cloud[i];for(let j=0;j<xy.length;j+=2){const x=px(xy[j]),y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.7,1.7);}ctx.globalAlpha=1;
+    if($('history').checked){ctx.fillStyle='#b89aff';for(const [x,y] of f.historyXY){if(px(x)<0||px(x)>w||py(y)<0||py(y)>h)continue;ctx.beginPath();ctx.arc(px(x),py(y),2.3,0,Math.PI*2);ctx.fill();}}
+    if($('vehicle').checked){ctx.fillStyle='#ff91bc';ctx.strokeStyle='#301e35';ctx.lineWidth=1;for(const index of f.vehicleIndices){ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}
+    for(const s of styles){const polygon=f.boxes[s.id];s.input.disabled=!polygon;s.label.classList.toggle('disabled',!polygon);if(!polygon||!s.input.checked)continue;ctx.beginPath();polygon.forEach(([x,y],j)=>j?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)));ctx.closePath();ctx.strokeStyle=s.color;ctx.setLineDash(s.dash);ctx.lineWidth=s.id==='GT'?2:3;if(s.id==='C'){ctx.fillStyle=s.color;ctx.globalAlpha=.06;ctx.fill();ctx.globalAlpha=1;}ctx.stroke();}ctx.setLineDash([]);
+    ctx.save();ctx.strokeStyle='#7ec8ff';ctx.fillStyle='#7ec8ff';ctx.lineWidth=1.5;ctx.globalAlpha=.65;ctx.beginPath();for(let k=0;k<=i;k++){const [x,y]=frames[k].ego.xy;k?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y));}ctx.stroke();ctx.globalAlpha=1;ctx.translate(px(f.ego.xy[0]),py(f.ego.xy[1]));ctx.rotate(-f.ego.yaw);ctx.beginPath();ctx.roundRect(-11,-6,22,12,3);ctx.fill();ctx.fillStyle='#183a50';ctx.fillRect(2,-4,4,8);ctx.restore();
+    $('zoomValue').textContent=zoom.value+'%';$('opacityValue').textContent=$('pointOpacity').value+'%';$('viewTitle').textContent=closeup.checked?'Cận cảnh vật thể':'Toàn cảnh & quỹ đạo ego';$('focusTarget').setAttribute('aria-pressed',String(closeup.checked));$('focusScene').setAttribute('aria-pressed',String(!closeup.checked));$('layerCount').textContent=styles.filter(s=>s.input.checked).length+'/'+styles.length+' lớp';
+    $('historyCount').textContent=f.historyXY.length.toLocaleString('vi-VN');$('vehicleCount').textContent=f.vehicleIndices.length.toLocaleString('vi-VN');$('pointCount').textContent=(xy.length/2).toLocaleString('vi-VN');$('frameType').textContent=f.keyframe?'Keyframe':'Frame dự đoán';$('history').disabled=!f.historyXY.length;$('noReturns').hidden=f.vehicleIndices.length!==0;
+    $('prev').disabled=i===0;$('next').disabled=i===frames.length-1;$('frameInput').value=f.sample;$('timelineTitle').textContent='Frame '+f.sample+' / '+frames.at(-1).sample;$('status').textContent='Sample '+f.sample+(f.keyframe?' · Keyframe':'');$('status').classList.toggle('key',!!f.keyframe);$('detail').textContent='Object: '+target+'\nFrame: '+f.token;$('scaleBar').style.width=(grid*scale)+'px';$('scaleBar').textContent=grid+' m';
+  }
+  $('emptyState').hidden=true;new ResizeObserver(draw).observe(canvas);draw();
 }
-document.querySelector('#scene').textContent=meta.scene+' · LIDAR_TOP';
-const vehicleLabel=document.createElement('label');
-const vehicleToggle=document.createElement('input');
-const vehicleCount=document.createElement('span');
-vehicleToggle.type='checkbox';vehicleToggle.checked=true;
-vehicleToggle.addEventListener('change',draw);
-vehicleLabel.style.color='#ff8cc9';
-vehicleLabel.append(vehicleToggle,vehicleCount);
-document.querySelector('.layers').append(vehicleLabel);
-slider.max=frames.length-1;
-const historyToggle=document.querySelector('#history'), closeup=document.querySelector('#closeup');
-let panX=0, panY=0, currentScale=1, drag=null;
-historyToggle.onchange=draw;
-closeup.onchange=()=>{panX=0;panY=0;zoom.value=100;draw();};
-const zoom=document.querySelector('#zoom');
-zoom.oninput=draw;
-document.querySelector('#resetView').onclick=()=>{
-  panX=0;panY=0;zoom.value=100;closeup.checked=false;draw();
-};
-canvas.addEventListener('wheel',event=>{
-  event.preventDefault();
-  const before=Number(zoom.value);
-  const units=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
-  zoom.value=String(Math.round(before*Math.exp(-event.deltaY*units*0.002)));
-  const after=Number(zoom.value);
-  if(before===after)return;
-  const rect=canvas.getBoundingClientRect();
-  const offsetX=event.clientX-rect.left-canvas.clientLeft-canvas.clientWidth/2;
-  const offsetY=event.clientY-rect.top-canvas.clientTop-canvas.clientHeight/2;
-  const shift=(1-before/after)/currentScale;
-  panX+=offsetX*shift;panY-=offsetY*shift;draw();
-},{passive:false});
-canvas.addEventListener('pointerdown',event=>{
-  if(event.button!==1)return;
-  event.preventDefault();canvas.setPointerCapture(event.pointerId);
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.classList.add('dragging');
-});
-canvas.addEventListener('pointermove',event=>{
-  if(!drag||drag.id!==event.pointerId)return;
-  panX-=(event.clientX-drag.x)/currentScale;panY+=(event.clientY-drag.y)/currentScale;
-  drag.x=event.clientX;drag.y=event.clientY;draw();
-});
-canvas.addEventListener('lostpointercapture',()=>{drag=null;canvas.classList.remove('dragging');});
-canvas.addEventListener('auxclick',event=>{if(event.button===1)event.preventDefault();});
-function draw(){
-  const i=Number(slider.value), frame=frames[i], w=canvas.clientWidth, h=canvas.clientHeight;
-  const dpr=window.devicePixelRatio || 1;
-  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const gt=frame.boxes.GT;
-  const baseX=closeup.checked?gt.reduce((sum,p)=>sum+p[0],0)/gt.length:centerX;
-  const baseY=closeup.checked?gt.reduce((sum,p)=>sum+p[1],0)/gt.length:centerY;
-  const viewX=baseX+panX, viewY=baseY+panY;
-  const span=Math.max(...gt.map(p=>Math.hypot(p[0]-baseX,p[1]-baseY)))*3;
-  const fitScale=closeup.checked?Math.min(w,h)/span:Math.min(w/(xMax-xMin),h/(yMax-yMin));
-  const scale=fitScale*Number(zoom.value)/100;
-  currentScale=scale;
-  document.querySelector('#zoomValue').textContent=zoom.value+'%';
-  const px=x=>w/2+(x-viewX)*scale, py=y=>h/2-(y-viewY)*scale;
-  ctx.strokeStyle='#21313a';ctx.lineWidth=1;ctx.beginPath();
-  for(let x=Math.floor((viewX-w/2/scale)/5)*5;px(x)<w;x+=5){ctx.moveTo(px(x),0);ctx.lineTo(px(x),h);}
-  for(let y=Math.floor((viewY-h/2/scale)/5)*5;py(y)>0;y+=5){ctx.moveTo(0,py(y));ctx.lineTo(w,py(y));}
-  ctx.stroke();ctx.fillStyle='#93aab3';
-  const xy=cloud[i];
-  for(let j=0;j<xy.length;j+=2){const x=px(xy[j]), y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.6,1.6);}
-  for(const style of styles){
-    const polygon=frame.boxes[style.id];style.input.disabled=!polygon;
-    if(!polygon||!style.input.checked)continue;
-    ctx.setLineDash(style.dash);ctx.lineWidth=style.id==='GT'?2:4;ctx.strokeStyle=style.color;
-    ctx.beginPath();polygon.forEach(([x,y],j)=>j?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)));
-    ctx.closePath();ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  // The blue marker indicates pose; its size stays readable at every zoom.
-  ctx.save();ctx.strokeStyle='#78bbff';ctx.fillStyle='#78bbff';ctx.lineWidth=2;
-  ctx.beginPath();
-  for(let k=0;k<=i;k++){
-    const [x,y]=frames[k].ego.xy;
-    if(k===0)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y));
-  }
-  ctx.stroke();
-  const [egoX,egoY]=frame.ego.xy;
-  ctx.translate(px(egoX),py(egoY));ctx.rotate(-frame.ego.yaw);
-  ctx.beginPath();ctx.roundRect(-12,-6,24,12,4);ctx.fill();
-  ctx.fillStyle='#123449';ctx.fillRect(2,-4,4,8);
-  ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(7,-3);ctx.lineTo(7,3);ctx.fill();ctx.restore();
-  document.querySelector('#historyCount').textContent='('+frame.historyXY.length+')';
-  historyToggle.disabled=frame.historyXY.length===0;
-  if(historyToggle.checked){
-    ctx.fillStyle='#b999ff';
-    for(const [x,y] of frame.historyXY){
-      ctx.beginPath();ctx.arc(px(x),py(y),2.6,0,2*Math.PI);ctx.fill();
-    }
-  }
-  vehicleCount.textContent='Điểm LiDAR trong box GT ('+frame.vehicleIndices.length+')';
-  if(vehicleToggle.checked){
-    ctx.fillStyle='#ff8cc9';ctx.strokeStyle='#321628';ctx.lineWidth=1;
-    for(const index of frame.vehicleIndices){
-      ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3,0,2*Math.PI);
-      ctx.fill();ctx.stroke();
-    }
-  }
-  document.querySelector('#prev').disabled=i===0;document.querySelector('#next').disabled=i===frames.length-1;
-  document.querySelector('#status').textContent='Sample '+frame.sample+(i===0?' · Keyframe':'');
-  document.querySelector('#detail').textContent='Xanh dương: xe ego và quỹ đạo · Lưới 5 m · Hệ LiDAR cố định tại sample đầu · '+xy.length/2+' điểm · Frame '+frame.token+' · Object '+target;
-}
-function move(delta){slider.value=Number(slider.value)+delta;draw();}
-document.querySelector('#prev').onclick=()=>move(-1);
-document.querySelector('#next').onclick=()=>move(1);
-slider.oninput=draw;new ResizeObserver(draw).observe(canvas);draw();
-</script></html>
+const raw=document.getElementById('dataset').textContent.trim();
+if(raw!==('__BEV'+'_DATA__')){try{startViewer(JSON.parse(raw));}catch(e){document.getElementById('loadError').textContent='Không mở được dữ liệu: '+e.message;}}
+document.getElementById('openDemo').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const doc=new DOMParser().parseFromString(await file.text(),'text/html'),content=doc.querySelector('#dataset')?.textContent.trim();if(!content||content===('__BEV'+'_DATA__'))throw new Error('File này chưa có dữ liệu. Chọn bev.html trong thư mục results của lần chạy.');startViewer(JSON.parse(content));}catch(error){document.getElementById('loadError').textContent=error.message;e.target.value='';}});
+</script></body></html>

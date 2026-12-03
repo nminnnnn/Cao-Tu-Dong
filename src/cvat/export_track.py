@@ -1,4 +1,4 @@
-"""Export a T02 single-car B run as a CVAT point cloud task and Datumaro 3D annotations."""
+"""Export a single-car T02 run or fixed A/baseline/B/C predictions to CVAT Datumaro 3D."""
 import argparse
 import csv
 import json
@@ -16,6 +16,7 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluation.cuboid import Cuboid, index_boxes
 from propagation.geometry import reframe_box
+from propagation.review_io import load_review_predictions
 
 
 def annotation(box: Cuboid, frame: dict) -> dict:
@@ -32,7 +33,7 @@ def annotation(box: Cuboid, frame: dict) -> dict:
                 scale=[box.dimension_length, box.dimension_width, box.dimension_height])
 
 
-def export_track(run: Path, data: Path, out: Path) -> None:
+def export_track(run: Path, data: Path, out: Path, predictions_dir: Path | None = None, method: str = "B") -> None:
     def read(name: str):
         return json.loads((run / name).read_text(encoding="utf-8"))
 
@@ -50,6 +51,16 @@ def export_track(run: Path, data: Path, out: Path) -> None:
     predictions = index_boxes(Cuboid.from_dict(row) for row in read("pred_b.json"))
     if set(predictions) != {(target, token) for token in tokens[1:]}:
         raise ValueError("Prediction IDs do not match manifest")
+    review_predictions = None
+    if predictions_dir is not None:
+        review_target, _, review_layers = load_review_predictions(predictions_dir, frames)
+        if review_target != target:
+            raise ValueError("Prediction object does not match T02 target")
+        if method not in review_layers:
+            raise ValueError(f"Unknown review method: {method}")
+        review_predictions = review_layers[method]
+    elif method != "B":
+        raise ValueError("Methods other than B require --predictions")
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out) as tmp:
         staging = Path(tmp)
@@ -61,8 +72,8 @@ def export_track(run: Path, data: Path, out: Path) -> None:
             writer.writerow(["cvat_frame", "sample", "file", "sample_token", "timestamp_us", "object_id", "source"])
             for i, frame in enumerate(frames):
                 token = frame["frame_id"]
-                box = (predictions if i else gt)[target, token]
-                if box.source != ("ego_pose" if i else "manual"):
+                box = (review_predictions if review_predictions is not None else predictions if i else gt)[target, token]
+                if review_predictions is None and box.source != ("ego_pose" if i else "manual"):
                     raise ValueError(f"Unexpected source at {token}: {box.source}")
                 stem = f"{i:06d}"
                 name = f"pointcloud/{stem}.pcd"
@@ -77,7 +88,7 @@ def export_track(run: Path, data: Path, out: Path) -> None:
                                   annotations=[annotation(box, frame)]))
         categories = dict(label=dict(labels=[dict(name="car", parent="", attributes=[])],
                                      label_groups=[], attributes=["object_id", "occluded"]), points=dict(items=[]))
-        with ZipFile(staging / "pred_b.zip", "w", ZIP_DEFLATED) as annotations:
+        with ZipFile(staging / f"pred_{method.lower()}.zip", "w", ZIP_DEFLATED) as annotations:
             annotations.writestr("annotations/default.json", json.dumps(dict(info={}, categories=categories, items=items), allow_nan=False))
         for path in staging.iterdir():
             # Create the published file under out so Windows inherits its ACL.
@@ -94,5 +105,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ["run", "data", "out"]:
         parser.add_argument("--" + arg, type=Path, required=True)
+    parser.add_argument("--predictions", type=Path, help="fixed/ directory from run_propagation.py")
+    parser.add_argument("--method", choices=["A", "baseline", "B", "C"], default="B")
     args = parser.parse_args()
-    export_track(args.run, args.data, args.out)
+    export_track(args.run, args.data, args.out, args.predictions, args.method)

@@ -225,9 +225,30 @@ Với dữ liệu thật, lấy `manifest.json` và `scene_gt.json` từ [T02](h
 
 `src/propagation/methods.py` cung cấp `propagate_tracks(keyframes, frames, method)` và adapter `evaluation_methods(frames)` cho bộ chấm hiện có. Nội suy dùng timestamp thực, khóa dimensions theo keyframe đầu và chỉ chạy trong khoảng hai keyframe biên. Thêm/sửa keyframe rồi gọi lại hàm để tính lại track. Xem [bàn giao T09](handoffs/T09.md) và [policy T14](docs/keyframe_policy.md) trước khi tích hợp.
 
-Phần này chưa có CVAT export, confidence hoặc UI review. File prediction toàn bộ ở hệ global; BEV cần dùng nghịch đảo `global_from_lidar` trong manifest.
+Đã nối output A/baseline/B/C nhiều keyframe với BEV và file export CVAT cho demo 41 frame bằng `scripts/run_track_demo.py`. Xem [bàn giao 41 frame](docs/track41_handoff.md) để chạy một lệnh và nhận viewer/ZIP; bộ ZIP mới chưa được xác nhận import/re-export trong CVAT. Confidence và UI chỉnh cuboid chưa có. File prediction toàn bộ ở hệ global.
 
 Đã bổ sung [kiểm chứng nuScenes thật](docs/nuscenes_verification.md) trên 5 scene, 201 sample và 11.869 box GT. Chạy lại bằng `scripts/verify_nuscenes.py`; báo cáo nêu kết quả theo gap, stationary/moving, kiểm tra devkit và các giới hạn. Đây là tỷ lệ đạt ngưỡng hình học, chưa phải thời gian tiết kiệm đo bằng user test.
+
+### Đối chiếu IoU với nuScenes devkit
+
+Đã kiểm tra lấy mẫu **8.000 cặp prediction–GT trên 5 scene**, dùng `nuscenes-devkit==1.2.0`:
+
+| Phép đối chiếu | Sai lệch tuyệt đối lớn nhất |
+|---|---:|
+| IoU sau khi căn tâm/hướng so với `scale_iou` của devkit | 0 |
+| IoU giữ nguyên tâm/yaw so với đỉnh box devkit + Shapely | ≈ 1,963 × 10⁻⁸ |
+
+Tất cả đạt dung sai số học `1e-7`; **65 test Python đã qua**. `scale_iou` chỉ so kích thước khi giả định box cùng tâm/hướng, nên không thay thế IoU hình học của repo. Phép kiểm có pose dùng `Box.corners()`/`bottom_corners()` của devkit kết hợp Shapely, trong phạm vi cuboid chỉ có yaw; chưa kiểm chứng roll/pitch. Metric và ngưỡng strict/loose được giữ nguyên.
+
+Sau khi tái tạo run đầu vào theo [kiểm chứng nuScenes](docs/nuscenes_verification.md), chạy:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_iou_devkit.py --verification-run results/binhan-nuscenes-20261203-v2 --out results/binhan-iou-devkit-20261203
+```
+
+Chọn tên output mới nếu thư mục đã tồn tại. Kết quả gồm `pairs.csv`, `summary.csv`, `report.json`. Xem [báo cáo và giới hạn phép kiểm](docs/iou_devkit_verification.md), [bảng tổng hợp bàn giao](handoffs/T09/iou-devkit/summary.csv).
+
+### Dựng BEV từ run T02
 
 Sau khi tái tạo dữ liệu theo [T02](handoffs/T02.md), chạy lệnh dưới đây từ gốc repo để đóng gói sáu sample gồm point cloud, GT và prediction A/B thành một file HTML offline.
 
