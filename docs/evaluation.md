@@ -56,7 +56,8 @@ Một box đạt khi **cả ba** điều kiện đúng:
 
 - Mức `loose` do nhóm chọn để xem độ nhạy, **chưa đo trên dữ liệu**. Mentor chỉ yêu cầu báo thêm một mức lỏng hơn, không đưa con số.
 - Cả hai mức đều là giả định cho đến khi đo trên dữ liệu thật (mọi con số trong báo cáo phải ghi `measured`, `assumed` hoặc `projected`).
-- Nhóm "người đi bộ, xe hai bánh" xác định bằng tiền tố `category` trong config (`human.pedestrian`, `vehicle.bicycle`, `vehicle.motorcycle`); loại còn lại tính là ô tô.
+- Nhóm "người đi bộ, xe hai bánh" xác định bằng `vulnerable_category_prefixes` trong config, gồm tên nuScenes (`human.pedestrian`, `vehicle.bicycle`, `vehicle.motorcycle`) và nuPlan/OpenScene (`pedestrian`, `bicycle`). Các loại khai báo trong `regular_category_prefixes` dùng ngưỡng ô tô. Tên không có trong hai danh sách sẽ báo lỗi; category để trống vẫn dùng ngưỡng ô tô.
+- Với OpenScene, GT là nhãn tự động của nuPlan nên kết quả là "so với nhãn tự động". Dataset không có thuộc tính parked/moving, bộ chấm suy ra từ độ dịch tâm GT.
 
 ## 4. Định nghĩa các metric
 

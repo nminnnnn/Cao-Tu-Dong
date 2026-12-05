@@ -21,7 +21,7 @@ Các chỉ số dưới đây tính từ 0 trong cùng log `2021.06.28.16.29.11_
 | 240–280 | Ego đi gần thẳng, xe mục tiêu di chuyển | `d5338ab6d5255f2a` |
 | 440–480 | Ego di chuyển, xe mục tiêu gần như đứng yên | `b3ac1610e15b54fa` |
 
-Lệnh thành công sẽ in `Verified 4 clips` và tạo `data/openscene/demo_clips.json`. Manifest ghi ID, timestamp và đường dẫn tương đối tới ảnh và LiDAR của từng frame. Pose, calibration và nhãn 3D nằm trong file metadata của log. Hai đoạn giữa dùng chung frame 240. Các file dữ liệu nằm trong thư mục Git bỏ qua. Pipeline demo bên dưới dùng loader nuScenes. OpenScene cần loader riêng để chạy lan truyền và BEV trong repo.
+Lệnh thành công sẽ in `Verified 4 clips` và tạo `data/openscene/demo_clips.json`. Manifest ghi ID, timestamp và đường dẫn tương đối tới ảnh và LiDAR của từng frame. Pose, calibration và nhãn 3D nằm trong file metadata của log. Hai đoạn giữa dùng chung frame 240. Các file dữ liệu nằm trong thư mục Git bỏ qua. OpenScene dùng loader riêng (`scripts/run_openscene_demo.py`, xem [bàn giao T02](../handoffs/T02.md)) để chạy lan truyền và chấm. BEV và export CVAT hiện mới hỗ trợ nuScenes.
 
 ## T01 — Các scene nuScenes Mini đã dùng trước đây
 

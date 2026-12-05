@@ -7,3 +7,12 @@
 - Các file GT và prediction xuất trong global để chấm. Đầu vào BEV dùng point cloud LiDAR cục bộ và nghịch đảo của global_from_lidar trong manifest. JSON cuboid biểu diễn hướng bằng yaw, còn phép đổi hệ và đếm điểm dùng quaternion. Phép chạy demo giả định xe đỗ đứng yên trong global và giữ dimensions của keyframe.
 
 Xem cách chạy và kết quả đối chiếu trong [bàn giao T02](../handoffs/T02.md).
+
+## OpenScene v1.1 (nuPlan)
+
+- `anns["gt_boxes"]` là (x, y, z, length, width, height, yaw) trong hệ **ego**, yaw tính tương đối với hướng ego. Nguồn: script chuyển đổi `create_nuplan_data_with_vis.py` của OpenScene. Tài liệu `dataset_stats.md` không ghi hệ tọa độ.
+- Đổi sang global: `center_global = R_global_from_ego @ center_ego + t`, `yaw_global = yaw_ego + heading` của `ego2global`.
+- Hệ của điểm PCD (`ego` hoặc `lidar`) được xác định từ số điểm nằm trong box GT của mọi đoạn; cần chênh ít nhất 2 lần, nếu không thì báo lỗi và phải truyền `--points-frame`. Ngưỡng 2 lần là phép kiểm tra an toàn do nhóm đặt.
+- Trong manifest OpenScene, trường `global_from_lidar` (giữ tên theo contract) là phép đổi **từ hệ của điểm PCD** sang global.
+- frame_id là `token`, object_id là `track_token`, category giữ nguyên `gt_names`.
+- Phép đếm điểm không phân biệt được trường hợp cả box và điểm cùng nằm trong hệ lidar. `meta.json` ghi độ trôi tâm của track mục tiêu theo hai giả thuyết hệ box: ở đoạn `near-stationary-vehicle`, giả thuyết `ego` phải trôi rất ít.

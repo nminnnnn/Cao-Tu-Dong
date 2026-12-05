@@ -27,6 +27,7 @@ class LevelThresholds:
 class EvalConfig:
     levels: Mapping[str, LevelThresholds]
     vulnerable_prefixes: tuple[str, ...]
+    regular_prefixes: tuple[str, ...]
     stationary_max_displacement_m: float
     keyframe_gaps_s: tuple[float, ...]
     frame_period_s: float
@@ -37,13 +38,26 @@ class EvalConfig:
         return cls(
             levels={k: LevelThresholds(**v) for k, v in raw["levels"].items()},
             vulnerable_prefixes=tuple(raw["vulnerable_category_prefixes"]),
+            regular_prefixes=tuple(raw["regular_category_prefixes"]),
             stationary_max_displacement_m=float(raw["stationary_max_displacement_m"]),
             keyframe_gaps_s=tuple(float(g) for g in raw["keyframe_gaps_s"]),
             frame_period_s=float(raw["frame_period_s"]),
         )
 
     def is_vulnerable(self, category: str) -> bool:
-        return any(category.startswith(p) for p in self.vulnerable_prefixes)
+        """Chon nhom nguong IoU theo ten nuScenes hoac nuPlan; ten la thi bao loi."""
+        if not category:  # category la truong tuy chon trong contract: dung nguong o to
+            return False
+
+        def matches(prefixes: tuple[str, ...]) -> bool:
+            # khop nguyen doan ten: "bicycle" khong duoc khop "bicycle_rack"
+            return any(category == p or category.startswith(p + ".") for p in prefixes)
+
+        if matches(self.vulnerable_prefixes):
+            return True
+        if matches(self.regular_prefixes):
+            return False
+        raise ValueError(f"category chua khai bao trong config: {category!r}")
 
 
 @dataclass
