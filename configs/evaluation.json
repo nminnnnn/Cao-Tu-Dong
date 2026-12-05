@@ -4,7 +4,8 @@
     "strict": {"center_m": 0.3, "yaw_deg": 5.0, "iou_vehicle": 0.7, "iou_vulnerable": 0.5},
     "loose":  {"center_m": 0.5, "yaw_deg": 10.0, "iou_vehicle": 0.5, "iou_vulnerable": 0.3}
   },
-  "vulnerable_category_prefixes": ["human.pedestrian", "vehicle.bicycle", "vehicle.motorcycle"],
+  "vulnerable_category_prefixes": ["human.pedestrian", "vehicle.bicycle", "vehicle.motorcycle", "pedestrian", "bicycle"],
+  "regular_category_prefixes": ["vehicle", "movable_object", "static_object", "animal", "traffic_cone", "barrier", "czone_sign", "generic_object"],
   "stationary_max_displacement_m": 0.5,
   "keyframe_gaps_s": [0.5, 1, 2, 4, 8],
   "frame_period_s": 0.5
