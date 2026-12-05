@@ -82,7 +82,9 @@ def iou_3d(pred: Cuboid, gt: Cuboid) -> float:
             f"Khac coordinate_frame: {pred.coordinate_frame!r} va {gt.coordinate_frame!r}; "
             "doi ve cung he truoc khi cham"
         )
-    inter_area = _polygon_area(_clip_convex(bev_corners(pred), bev_corners(gt)))
+    # Doi goc ve tam GT: toa do global lon (UTM cua nuPlan) lam cong thuc dien tich mat chinh xac.
+    origin = np.array([gt.center_x, gt.center_y])
+    inter_area = _polygon_area(_clip_convex(bev_corners(pred) - origin, bev_corners(gt) - origin))
     z_lo = max(pred.center_z - pred.dimension_height / 2, gt.center_z - gt.dimension_height / 2)
     z_hi = min(pred.center_z + pred.dimension_height / 2, gt.center_z + gt.dimension_height / 2)
     inter_vol = inter_area * max(0.0, z_hi - z_lo)
