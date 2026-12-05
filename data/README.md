@@ -1,4 +1,29 @@
-# T01 — Các scene nuScenes Mini
+# Dữ liệu demo
+
+## OpenScene v1.1 Mini, bốn đoạn với 8 camera
+
+Chạy từ thư mục gốc repo trên Windows với Python 3.12 và `curl.exe`.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/setup_openscene_demo.py
+```
+
+Nếu đã có `.venv` và dependencies, chạy dòng cuối. Script tải ba gói chính thức khoảng 6,53 GB, tiếp tục phần tải dở và kiểm tra SHA-256. Script chỉ trích xuất log metadata cùng ảnh và LiDAR cần cho bốn đoạn. Chạy lại cùng lệnh nếu mạng bị ngắt. [Các gói OpenScene v1.1](https://huggingface.co/datasets/OpenDriveLab/OpenScene/tree/main/openscene-v1.1)
+
+Các chỉ số dưới đây tính từ 0 trong cùng log `2021.06.28.16.29.11_veh-38_01415_01821`. Mỗi đoạn có 41 frame, tính cả hai đầu.
+
+| Khoảng frame | Tình huống | `track_token` |
+|---|---|---|
+| 0–40 | Ego đứng yên, xe mục tiêu di chuyển | `c9d09ed9289659c3` |
+| 200–240 | Ego đổi hướng khoảng 89° | `284e02c314dc5d3b` |
+| 240–280 | Ego đi gần thẳng, xe mục tiêu di chuyển | `d5338ab6d5255f2a` |
+| 440–480 | Ego di chuyển, xe mục tiêu gần như đứng yên | `b3ac1610e15b54fa` |
+
+Lệnh thành công sẽ in `Verified 4 clips` và tạo `data/openscene/demo_clips.json`. Manifest ghi ID, timestamp và đường dẫn tương đối tới ảnh và LiDAR của từng frame. Pose, calibration và nhãn 3D nằm trong file metadata của log. Hai đoạn giữa dùng chung frame 240. Các file dữ liệu nằm trong thư mục Git bỏ qua. Pipeline demo bên dưới dùng loader nuScenes. OpenScene cần loader riêng để chạy lan truyền và BEV trong repo.
+
+## T01 — Các scene nuScenes Mini đã dùng trước đây
 
 - Dataset `nuScenes v1.0-mini`
 - Thư mục local `data/nuscenes`
