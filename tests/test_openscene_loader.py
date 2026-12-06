@@ -137,7 +137,7 @@ def test_script_output_runs_through_propagation_and_scoring(tmp_path):
                           cameras={}, lidar=f"{i}.pcd"))
     (data / "log.pkl").write_bytes(pickle.dumps(log))
     (data / "demo_clips.json").write_text(json.dumps(dict(
-        dataset="synthetic", log="test", metadata="log.pkl",
+        dataset="OpenScene v1.1 Mini", log="test", metadata="log.pkl",
         clips=[dict(name="turn", track_token="car", frames=items)])), encoding="utf-8")
 
     def run(*args):
@@ -153,3 +153,21 @@ def test_script_output_runs_through_propagation_and_scoring(tmp_path):
     predicted = [r for r in rows if r["status"] == "predicted"]
     # parked objects: holding the global pose must reproduce the labels
     assert predicted and all(r["ok"]["strict"] and r["iou_3d"] > 0.999999 for r in predicted)
+
+    gt = json.loads((clip / "gt.json").read_text(encoding="utf-8"))
+    keyfile = tmp_path / "keys.json"
+    keyfile.write_text(json.dumps([dict(row, source="manual") for row in (gt[0], gt[-1])]))
+    run("run_propagation.py", "--manifest", clip / "manifest.json", "--keyframes", keyfile,
+        "--out", tmp_path / "review")
+    html = tmp_path / "bev.html"
+    run("build_bev.py", "--data", data, "--run", clip, "--predictions",
+        tmp_path / "review" / "fixed", "--out", html)
+    payload = html.read_text(encoding="utf-8").split('<script id="dataset" type="application/json">')[1].split('</script>')[0]
+    frames = json.loads(payload)["frames"]
+    assert len(frames) == 4
+    first_corners = frames[0]["boxes"]["GT"]
+    for frame in frames:
+        np.testing.assert_allclose(frame["boxes"]["C"], first_corners, atol=1e-8)
+        assert len(frame["vehicleIndices"]) == 50
+    np.testing.assert_allclose(frames[-1]["ego"]["xy"], [10, 5], atol=1e-8)
+    assert frames[-1]["ego"]["yaw"] == pytest.approx(math.pi / 2)
