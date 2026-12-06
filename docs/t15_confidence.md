@@ -33,6 +33,8 @@ Cần `results/openscene` (xem [T02](../handoffs/T02.md)) và `data/openscene`. 
 | `level_vs_error.csv` | Kiểm chứng sau khi chạy: tỉ lệ box đạt ngưỡng chấm theo mức cờ |
 | `meta.json` | Cấu hình, số box mỗi mức, commit, thời điểm |
 
+Để ghép vào BEV (keyframe cách 4 s), chạy thêm với `--gap 4` vào thư mục riêng, xem [bàn giao T15](../handoffs/T15.md#ghép-vào-bev-openscene-t21a).
+
 Khoá ghép với BEV: `(clip_id, method, gap_s, frame_id, object_id)`. `reasons` cách nhau bằng dấu `;`, rỗng khi xanh. `center_shift_m`, `yaw_shift_deg` là độ lệch của box đề xuất so với keyframe gần nhất.
 
 ## Kết quả trên 4 đoạn OpenScene (184.000 box đề xuất)
