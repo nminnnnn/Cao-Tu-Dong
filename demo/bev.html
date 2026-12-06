@@ -48,7 +48,16 @@ function startViewer({meta,target,frames}){
   if(!meta||!Array.isArray(frames)||!frames.length||!frames.every(f=>f.boxes?.GT&&f.ego&&f.xy))throw new Error('Dữ liệu demo không hợp lệ. Hãy chọn file BEV đã được tạo.');
   const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),slider=$('slider'),zoom=$('zoom'),closeup=$('closeup');
   const styles=[{id:'A',title:'Copy box',color:'#ffb47c',dash:[]},{id:'B',title:'Ego-pose',color:'#7ec8ff',dash:[]},{id:'baseline',title:'Nội suy LiDAR',color:'#bd9dff',dash:[5,4]},{id:'C',title:'Nội suy global',color:'#64e6b6',dash:[]},{id:'GT',title:'Nhãn chuẩn',color:'#f0dfaa',dash:[6,4]}].filter(s=>frames.some(f=>f.boxes[s.id]));
-  const cloud=frames.map(f=>new Float32Array(Uint8Array.from(atob(f.xy),c=>c.charCodeAt(0)).buffer));
+  const cloud = new Map();
+  function pointsForFrame(index) {
+    if (!cloud.has(index)) {
+      const binary = atob(frames[index].xy);
+      const bytes = new Uint8Array(binary.length);
+      for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
+      cloud.set(index, new Float32Array(bytes.buffer));
+    }
+    return cloud.get(index);
+  }
   const corners=frames.flatMap(f=>[...Object.values(f.boxes).flat(),f.ego.xy]),xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
   const bounds={left:Math.min(...xs)-5,right:Math.max(...xs)+5,bottom:Math.min(...ys)-5,top:Math.max(...ys)+5};
   let panX=0,panY=0,currentScale=1,drag=null,timer=null;
@@ -267,7 +276,7 @@ function startViewer({meta,target,frames}){
     const viewX=baseX+panX,viewY=baseY+panY,span=Math.max(...gt.map(p=>Math.hypot(p[0]-baseX,p[1]-baseY)))*5,fit=closeup.checked?Math.min(w,h)/Math.max(span,1):Math.min(w/(bounds.right-bounds.left),h/(bounds.top-bounds.bottom));
     const scale=fit*Number(zoom.value)/100;currentScale=scale;const px=x=>w/2+(x-viewX)*scale,py=y=>h/2-(y-viewY)*scale;
     const grid=scale>55?1:5;ctx.strokeStyle='#1d2a3a';ctx.lineWidth=1;ctx.beginPath();for(let x=Math.floor((viewX-w/2/scale)/grid)*grid;px(x)<w;x+=grid){ctx.moveTo(px(x),0);ctx.lineTo(px(x),h);}for(let y=Math.floor((viewY-h/2/scale)/grid)*grid;py(y)>0;y+=grid){ctx.moveTo(0,py(y));ctx.lineTo(w,py(y));}ctx.stroke();
-    ctx.fillStyle='#a0b5ce';ctx.globalAlpha=Number($('pointOpacity').value)/100;const xy=cloud[i];for(let j=0;j<xy.length;j+=2){const x=px(xy[j]),y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.7,1.7);}ctx.globalAlpha=1;
+    ctx.fillStyle='#a0b5ce';ctx.globalAlpha=Number($('pointOpacity').value)/100;const xy=pointsForFrame(i);for(let j=0;j<xy.length;j+=2){const x=px(xy[j]),y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.7,1.7);}ctx.globalAlpha=1;
     if($('history').checked){ctx.fillStyle='#b89aff';for(const [x,y] of f.historyXY){if(px(x)<0||px(x)>w||py(y)<0||py(y)>h)continue;ctx.beginPath();ctx.arc(px(x),py(y),2.3,0,Math.PI*2);ctx.fill();}}
     if($('vehicle').checked){ctx.fillStyle='#ff91bc';ctx.strokeStyle='#301e35';ctx.lineWidth=1;for(const index of f.vehicleIndices){ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}
     $('yawControl').hidden = !(hasYaw && edit.checked && selectedToken === f.token && cLayer?.input.checked);
