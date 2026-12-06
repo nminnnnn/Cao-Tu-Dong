@@ -63,7 +63,8 @@ def main() -> None:
                 frame_id=frame.frame_id, timestamp_us=frame.timestamp_us, lidar_path=item["lidar"],
                 cameras=item["cameras"], points=n_points,
                 # contract name: transform FROM the point-cloud frame to global
-                global_from_lidar=frame.global_from(points_frame).tolist()))
+                global_from_lidar=frame.global_from(points_frame).tolist(),
+                global_from_ego=frame.global_from_ego.tolist()))
             scene_gt.extend(dict(box, point_count=count)
                             for box, count in zip(frame.boxes, counts[points_frame]))
         gt = [box for box in scene_gt if box["object_id"] == target]

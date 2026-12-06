@@ -16,6 +16,7 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluation.cuboid import Cuboid, index_boxes
 from propagation.geometry import reframe_box
+from propagation.openscene_loader import read_pcd_xyz
 from propagation.review_io import load_review_predictions
 
 
@@ -37,7 +38,9 @@ def export_track(run: Path, data: Path, out: Path, predictions_dir: Path | None 
     def read(name: str):
         return json.loads((run / name).read_text(encoding="utf-8"))
 
-    start, end = read("meta.json")["sample_range"]
+    meta = read("meta.json")
+    start, end = meta["sample_range"]
+    openscene = meta.get("dataset") == "OpenScene v1.1 Mini"
     manifest = read("manifest.json")
     if not 0 <= start <= end < len(manifest):
         raise ValueError("Invalid sample range")
@@ -48,9 +51,6 @@ def export_track(run: Path, data: Path, out: Path, predictions_dir: Path | None 
         raise ValueError("Expected one initial keyframe and unique sample tokens")
     target = next(iter(keys))
     gt = index_boxes(Cuboid.from_dict(row) for row in read("gt.json"))
-    predictions = index_boxes(Cuboid.from_dict(row) for row in read("pred_b.json"))
-    if set(predictions) != {(target, token) for token in tokens[1:]}:
-        raise ValueError("Prediction IDs do not match manifest")
     review_predictions = None
     if predictions_dir is not None:
         review_target, _, review_layers = load_review_predictions(predictions_dir, frames)
@@ -61,6 +61,10 @@ def export_track(run: Path, data: Path, out: Path, predictions_dir: Path | None 
         review_predictions = review_layers[method]
     elif method != "B":
         raise ValueError("Methods other than B require --predictions")
+    else:
+        predictions = index_boxes(Cuboid.from_dict(row) for row in read("pred_b.json"))
+        if set(predictions) != {(target, token) for token in tokens[1:]}:
+            raise ValueError("Prediction IDs do not match manifest")
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out) as tmp:
         staging = Path(tmp)
@@ -77,7 +81,11 @@ def export_track(run: Path, data: Path, out: Path, predictions_dir: Path | None 
                     raise ValueError(f"Unexpected source at {token}: {box.source}")
                 stem = f"{i:06d}"
                 name = f"pointcloud/{stem}.pcd"
-                xyz = LidarPointCloud.from_file(str(data / frame["lidar_path"])).points[:3].T.astype("<f4")
+                path = data / frame["lidar_path"]
+                if openscene:
+                    xyz = read_pcd_xyz(path).astype("<f4")
+                else:
+                    xyz = LidarPointCloud.from_file(str(path)).points[:3].T.astype("<f4")
                 if len(xyz) != frame["points"] or not np.isfinite(xyz).all():
                     raise ValueError(f"Invalid point cloud at {token}")
                 header = (f"VERSION .7\nFIELDS x y z\nSIZE 4 4 4\nTYPE F F F\nCOUNT 1 1 1\nWIDTH {len(xyz)}\n"

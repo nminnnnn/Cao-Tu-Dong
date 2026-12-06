@@ -1,6 +1,7 @@
 """Build an offline T02 BEV, optionally overlaying a fixed multi-keyframe prediction run."""
 import argparse
 import base64
+import csv
 import json
 from pathlib import Path
 import sys
@@ -16,6 +17,7 @@ from evaluation.cuboid import Cuboid, index_boxes
 from evaluation.geometry import bev_corners
 from propagation.geometry import reframe_box
 from propagation.review_io import load_review_predictions
+from propagation.openscene_loader import read_pcd_xyz
 
 
 def footprint(box: Cuboid, lidar_from_global: np.ndarray) -> list[list[float]]:
@@ -24,11 +26,35 @@ def footprint(box: Cuboid, lidar_from_global: np.ndarray) -> list[list[float]]:
     return (global_corners @ lidar_from_global.T)[:, :2].tolist()
 
 
-def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Path | None = None) -> Path:
+def attach_confidence(path: Path, clip: str, target: str, frames: list[dict]) -> None:
+    by_token = {frame["token"]: frame for frame in frames}
+    required = {"clip_id", "method", "frame_id", "object_id", "level", "reasons",
+                "lidar_points", "center_shift_m", "yaw_shift_deg"}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Missing T15 confidence columns")
+        for row in reader:
+            if (row["clip_id"], row["object_id"]) != (clip, target):
+                continue
+            frame = by_token.get(row["frame_id"])
+            method = row["method"]
+            if frame is None or frame["keyframe"] or method not in frame["boxes"] or method == "GT":
+                raise ValueError(f"Invalid T15 prediction at line {reader.line_num}")
+            entries = frame.setdefault("confidence", {})
+            if method in entries or row["level"] not in {"green", "yellow", "red"}:
+                raise ValueError(f"Duplicate prediction or invalid T15 level at line {reader.line_num}")
+            entries[method] = {key: row[key] for key in ("level", "lidar_points", "center_shift_m", "yaw_shift_deg")}
+            entries[method]["reasons"] = [r.strip() for r in row["reasons"].split(";") if r.strip()]
+
+
+def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Path | None = None,
+              confidence: Path | None = None) -> Path:
     def read(name: str):
         return json.loads((run / f"{name}.json").read_text(encoding="utf-8"))
 
     meta = read("meta")
+    openscene = meta["dataset"] == "OpenScene v1.1 Mini"
     manifest = read("manifest")
     start, end = meta["sample_range"]
     if not 0 <= start <= end < len(manifest):
@@ -42,7 +68,10 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
     if len(set(frame_ids)) != len(segment) or keyframes != frame_ids[:1]:
         raise ValueError("Duplicate frame or invalid seed keyframe")
     layers = {}
-    for layer, filename in [("GT", "gt"), ("A", "pred_a"), ("B", "pred_b")]:
+    files = [("GT", "gt")] if openscene else [("GT", "gt"), ("A", "pred_a"), ("B", "pred_b")]
+    if openscene and predictions is None:
+        raise ValueError("OpenScene BEV requires --predictions from a fixed target-track run")
+    for layer, filename in files:
         boxes = index_boxes(Cuboid.from_dict(row) for row in read(filename))
         wanted = frame_ids if layer == "GT" else frame_ids[1:]
         if set(boxes) != {(target, token) for token in wanted}:
@@ -59,17 +88,24 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
     frames = []
     # Keep the map fixed to the first LiDAR pose so ego motion is visible.
     scene_from_global = np.linalg.inv(segment[0]["global_from_lidar"])
-    tables = data / meta["dataset"]
-    sample_data = {r["token"]: r for r in json.loads((tables / "sample_data.json").read_text())}
-    ego_poses = {r["token"]: r for r in json.loads((tables / "ego_pose.json").read_text())}
+    if not openscene:
+        tables = data / meta["dataset"]
+        sample_data = {r["token"]: r for r in json.loads((tables / "sample_data.json").read_text())}
+        ego_poses = {r["token"]: r for r in json.loads((tables / "ego_pose.json").read_text())}
     history_in_object = np.empty((0, 3))
     for sample, frame in enumerate(segment, start):
         token = frame["frame_id"]
-        lidar = sample_data[frame["lidar_token"]]
-        pose = ego_poses[lidar["ego_pose_token"]]
-        if lidar["sample_token"] != token or pose["timestamp"] != frame["timestamp_us"]:
-            raise ValueError(f"Ego pose/frame mismatch at {token}")
-        ego_center, ego_rotation = reframe_box(np.array(pose["translation"]), Quaternion(pose["rotation"]), scene_from_global)
+        if openscene:
+            global_from_ego = np.asarray(frame["global_from_ego"], dtype=float)
+            if global_from_ego.shape != (4, 4) or not np.isfinite(global_from_ego).all():
+                raise ValueError(f"Invalid ego pose at {token}")
+            ego_center, ego_rotation = reframe_box(global_from_ego[:3, 3], Quaternion(matrix=global_from_ego[:3, :3]), scene_from_global)
+        else:
+            lidar = sample_data[frame["lidar_token"]]
+            pose = ego_poses[lidar["ego_pose_token"]]
+            if lidar["sample_token"] != token or pose["timestamp"] != frame["timestamp_us"]:
+                raise ValueError(f"Ego pose/frame mismatch at {token}")
+            ego_center, ego_rotation = reframe_box(np.array(pose["translation"]), Quaternion(pose["rotation"]), scene_from_global)
         forward = ego_rotation.rotation_matrix[:, 0]
         scene_from_lidar = scene_from_global @ frame["global_from_lidar"]
         local_from_global = np.linalg.inv(frame["global_from_lidar"])
@@ -81,7 +117,7 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
             if box.coordinate_frame != "global" or box.timestamp != frame["timestamp_us"] / 1e6:
                 raise ValueError(f"{layer}: incorrect coordinates or timestamp at {token}")
             outlines[layer] = footprint(box, scene_from_global)
-        points = LidarPointCloud.from_file(str(data / frame["lidar_path"])).points
+        points = read_pcd_xyz(data / frame["lidar_path"]).T if openscene else LidarPointCloud.from_file(str(data / frame["lidar_path"])).points
         if points.shape[1] != frame["points"] or not np.isfinite(points[:3]).all():
             raise ValueError(f"Invalid LiDAR sweep at {token}")
         gt = layers["GT"][target, token]
@@ -101,6 +137,14 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
                            boxes=outlines, vehicleIndices=vehicle_indices,
                            ego=dict(xy=ego_center[:2].tolist(), yaw=float(np.arctan2(forward[1], forward[0]))),
                            historyXY=history_xy.tolist(), xy=base64.b64encode(xy).decode("ascii")))
+    if "C" in layers:
+        meta["bev_xy_from_global_xy"] = scene_from_global[:2, :2].tolist()
+        for frame in frames:
+            box = layers["C"][target, frame["token"]]
+            frame["yawC"] = box.yaw
+            frame["centerC"] = [box.center_x, box.center_y, box.center_z]
+    if confidence is not None:
+        attach_confidence(confidence, meta["scene"], target, frames)
     payload = json.dumps(dict(meta=meta, target=target, frames=frames), allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "demo/bev.html").read_text(encoding="utf-8")
     output = output if output is not None else run / "bev.html"
@@ -115,5 +159,6 @@ if __name__ == "__main__":
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--predictions", type=Path, help="fixed/ directory from run_propagation.py")
     parser.add_argument("--out", type=Path, help="Optional HTML output path")
+    parser.add_argument("--confidence", type=Path, help="T15 confidence.csv for this prediction run")
     args = parser.parse_args()
-    print(make_demo(args.data, args.run, args.predictions, args.out))
+    print(make_demo(args.data, args.run, args.predictions, args.out, args.confidence))

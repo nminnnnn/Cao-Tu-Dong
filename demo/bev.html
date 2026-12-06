@@ -11,14 +11,24 @@ main{height:100dvh;min-height:600px;max-width:1920px;margin:auto;padding:20px 24
 @media(max-width:720px){main{padding:10px;gap:10px;min-height:720px}.brand p{font-size:9px}h1{font-size:18px}.brandmark{width:34px;height:34px}.header-right{flex-direction:column;align-items:end;gap:2px}#scene{font-size:11px}.offline{font-size:9px;padding:3px 7px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) 224px;gap:10px}.stage{grid-row:1}.sidebar{grid-row:2;display:flex;overflow:auto}.section{flex:0 0 210px;border-bottom:0;border-right:1px solid var(--line);padding:12px}.section:last-child{display:none}.layer{padding:4px 8px;margin:0 -6px}.layer-name{font-size:11px}.presets{margin:8px 0 5px}.eyebrow{margin-bottom:6px}.toggle{margin:8px 0}.timeline{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px}.timeline-end{grid-column:1/-1;justify-content:space-between}.stage-top{top:12px;left:12px;right:12px}.stage-bottom{left:12px;right:12px}.gesture-hint{font-size:9px}.stage-warning{font-size:10px;max-width:95%;white-space:normal;text-align:center}.section-heading .counter{display:none}}
 .confidence-strip{display:flex;gap:1px;margin:4px 0}
 .confidence-strip span{flex:1;min-width:0;height:8px;background:#596776;border-radius:2px}
-.confidence-strip [aria-current=step]{background:#dce5ee;outline:1px solid white}
+.confidence-strip [data-level=green]{background:#64e6b6}
+.confidence-strip [data-level=yellow]{background:#e9bd56}
+.confidence-strip [data-level=red]{background:#ed7777}
+.confidence-strip [aria-current=step]{outline:2px solid white;z-index:1}
 .confidence-caption{color:var(--muted);font-size:11px}
 </style></head><body>
 <main>
 <header><div class="brand"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v10"/></svg></div><div><h1>EgoProp <span style="color:var(--mint)">3D</span></h1><p>LiDAR review studio</p></div></div><div class="header-right"><span id="scene">LiDAR · Bird’s-eye view</span><span class="offline">Offline workspace</span></div></header>
 <div class="workspace">
 <aside class="sidebar" aria-label="Điều khiển hiển thị">
-<section class="section"><div class="section-heading"><h2 class="eyebrow">So sánh cuboid</h2><span id="layerCount" class="counter">—</span></div><div class="presets"><button id="compare" title="Chỉ hiện phương pháp C và nhãn chuẩn">C + GT</button><button id="showAll">Tất cả</button></div><div id="layerList"></div></section>
+<section class="section"><div class="section-heading"><h2 class="eyebrow">So sánh cuboid</h2><span id="layerCount" class="counter">—</span></div><div class="presets"><button id="compare" title="Chỉ hiện phương pháp C và nhãn chuẩn">C + GT</button><button id="showAll">Tất cả</button></div><div id="layerList"></div><label class="toggle" id="editControl" hidden>Sửa box C<input type="checkbox" id="editC"></label>
+<div id="correctionFiles" hidden>
+<label id="yawControl" hidden>Chỉnh hướng so với box gốc (°) <input id="yawDelta" type="number" step="any" style="width:7em"></label>
+<button id="saveCorrection" disabled>Lưu bản sửa</button>
+<button id="openCorrection">Mở bản sửa</button>
+<input id="correctionFile" type="file" accept=".json" hidden>
+<small id="fileStatus" role="status"></small>
+</div></section>
 <section class="section"><h2 class="eyebrow">Góc nhìn</h2><div class="segmented"><button id="focusTarget" aria-pressed="true" title="Cận cảnh vật thể · phím 1">Cận cảnh vật</button><button id="focusScene" aria-pressed="false" title="Toàn cảnh · phím 2">Toàn cảnh</button></div><input class="sr-only" type="checkbox" id="closeup" checked tabindex="-1" aria-label="Cận cảnh vật thể"><div class="zoom-row"><input id="zoom" aria-label="Thu phóng" type="range" min="25" max="800" step="1" value="100"><output id="zoomValue" for="zoom">100%</output></div><button id="resetView" class="full-button" title="Căn lại góc nhìn · phím F">↗ Căn lại góc nhìn</button></section>
 <section class="section"><h2 class="eyebrow">Point cloud</h2><label class="toggle"><span class="toggle-copy">Điểm trong box GT<small>Màu hồng · <span id="vehicleCount">0</span> điểm</small></span><input id="vehicle" type="checkbox" checked></label><label class="toggle"><span class="toggle-copy">Điểm từ frame trước<small>Căn theo GT · <span id="historyCount">0</span> điểm</small></span><input type="checkbox" id="history" checked></label><div class="range-label"><span>Độ sáng nền điểm</span><span id="opacityValue">65%</span></div><input id="pointOpacity" class="range-full" aria-label="Độ sáng point cloud" type="range" min="10" max="100" value="65"></section>
 <section class="section"><h2 class="eyebrow">Frame hiện tại</h2><div class="info-line"><span class="muted">Điểm LiDAR</span><strong id="pointCount">—</strong></div><div class="info-line"><span class="muted">Loại frame</span><strong id="frameType">—</strong></div><div class="info-line"><span class="muted">Hệ hiển thị</span><strong>LiDAR frame đầu</strong></div><details style="margin-top:14px"><summary>Định danh dữ liệu</summary><p id="detail" class="token"></p></details><p class="keyboard"><kbd>←</kbd> <kbd>→</kbd> Chuyển frame<br><kbd>Space</kbd> Phát / dừng · <kbd>F</kbd> Căn lại</p></section>
@@ -29,6 +39,7 @@ main{height:100dvh;min-height:600px;max-width:1920px;margin:auto;padding:20px 24
 <div id="confidencePanel" hidden>
   <div class="confidence-strip" id="confidenceStrip" role="list" aria-label="Độ tin cậy theo sample"></div>
   <div class="confidence-caption" id="confidenceCaption"></div>
+  <label class="confidence-caption">Cảnh báo theo phương pháp <select id="confidenceMethod"></select></label>
 </div></div><div class="timeline-end"><label class="jump-label">Frame <input id="frameInput" aria-label="Đến frame" type="number" min="0" value="0" disabled></label><button id="nextKeyframe" title="Đến keyframe tiếp theo" disabled>Keyframe ›</button><select id="speed" aria-label="Tốc độ phát"><option value="1">1 frame / s</option><option value="2" selected>2 frame / s</option><option value="4">4 frame / s</option></select></div></footer>
 </main>
 <script id="dataset" type="application/json">__BEV_DATA__</script>
@@ -51,7 +62,7 @@ function startViewer({meta,target,frames}){
   }
   $('compare').textContent=styles.some(s=>s.id==='C')?'C + GT':'B + GT';
   slider.max=frames.length-1;slider.disabled=false;$('frameInput').disabled=false;$('play').disabled=false;$('nextKeyframe').disabled=!keyframes.length;
-  $('frameInput').min=frames[0].sample;$('frameInput').max=frames.at(-1).sample;$('scene').textContent=meta.scene+' · LIDAR_TOP';$('rangeStart').textContent='Frame '+frames[0].sample;$('rangeEnd').textContent=frames.at(-1).sample;$('frameTotal').textContent=frames.length+' frame · '+keyframes.length+' keyframe';
+  $('frameInput').min=frames[0].sample;$('frameInput').max=frames.at(-1).sample;$('scene').textContent=meta.scene+' · '+(meta.dataset==='OpenScene v1.1 Mini'?'LiDAR':'LIDAR_TOP');$('rangeStart').textContent='Frame '+frames[0].sample;$('rangeEnd').textContent=frames.at(-1).sample;$('frameTotal').textContent=frames.length+' frame · '+keyframes.length+' keyframe';
   for(const i of keyframes){const tick=document.createElement('span');tick.className='tick';tick.style.left=(frames.length===1?0:i/(frames.length-1)*100)+'%';$('keyframeTicks').append(tick);}
   const pendingStatus = 'Chưa đánh giá';
   const statusCells = frames.map(frame => {
@@ -63,7 +74,26 @@ function startViewer({meta,target,frames}){
     return cell;
   });
   $('confidencePanel').hidden = false;
+  const methodSelect = $('confidenceMethod');
+  for (const method of styles.filter(s => s.id !== 'GT')) {
+    methodSelect.add(new Option(method.code || method.id, method.id));
+  }
+  methodSelect.value = styles.some(s => s.id === 'C') ? 'C' : methodSelect.options[0]?.value;
   let selectedStatus = -1;
+  function refreshConfidence() {
+    const labels = {green:'Xanh', yellow:'Vàng', red:'Đỏ'};
+    frames.forEach((frame, index) => {
+      const cell = statusCells[index];
+      const entry = frame.confidence?.[methodSelect.value];
+      const status = frame.keyframe ? 'Keyframe' : entry ? labels[entry.level] : pendingStatus;
+      cell.dataset.level = entry?.level || '';
+      cell.title = ['Sample ' + frame.sample, status, ...(entry?.reasons || [])].join(' · ');
+      cell.setAttribute('aria-label', cell.title);
+    });
+    $('confidenceCaption').textContent = 'Độ tin cậy · ' + statusCells[Number(slider.value)].title;
+  }
+  methodSelect.onchange = refreshConfidence;
+  refreshConfidence();
   function updateConfidence(index) {
     if (selectedStatus === index) return;
     statusCells[selectedStatus]?.removeAttribute('aria-current');
@@ -84,7 +114,152 @@ function startViewer({meta,target,frames}){
   $('nextKeyframe').onclick=()=>seek(keyframes.find(i=>i>Number(slider.value))??keyframes[0]);$('speed').onchange=()=>{if(timer!==null){clearTimeout(timer);schedule();}};
   document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(['ArrowLeft','ArrowRight',' ','Home','End','f','F','1','2'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')seek(Number(slider.value)-1);if(e.key==='ArrowRight')seek(Number(slider.value)+1);if(e.key===' ')togglePlay();if(e.key==='Home')seek(0);if(e.key==='End')seek(frames.length-1);if(e.key.toLowerCase()==='f')setView(closeup.checked);if(e.key==='1')setView(true);if(e.key==='2')setView(false);});
   canvas.addEventListener('wheel',e=>{e.preventDefault();const before=Number(zoom.value),units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoom.value=String(Math.round(before*Math.exp(-e.deltaY*units*.002)));const after=Number(zoom.value);if(before===after)return;const r=canvas.getBoundingClientRect(),shift=(1-before/after)/currentScale;panX+=(e.clientX-r.left-canvas.clientWidth/2)*shift;panY-=(e.clientY-r.top-canvas.clientHeight/2)*shift;draw();},{passive:false});
-  canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.classList.add('dragging');});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;panX-=(e.clientX-drag.x)/currentScale;panY+=(e.clientY-drag.y)/currentScale;drag.x=e.clientX;drag.y=e.clientY;draw();});canvas.addEventListener('lostpointercapture',()=>{drag=null;canvas.classList.remove('dragging');});canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+  const edit = $('editC');
+  const cLayer = styles.find(layer => layer.id === 'C');
+  $('editControl').hidden = !cLayer;
+  const corrections = new Map();
+  const yawInput = $('yawDelta');
+  const hasYaw = frames.every(frame => Number.isFinite(frame.yawC));
+  const wrapYaw = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+  yawInput.onchange = () => {
+    const frame = frames[Number(slider.value)];
+    if (!edit.checked || selectedToken !== frame.token || !Number.isFinite(yawInput.valueAsNumber)) return;
+    const [dx,dy] = corrections.get(frame.token) || [0,0];
+    corrections.set(frame.token, [dx,dy,wrapYaw(yawInput.valueAsNumber * Math.PI / 180)]);
+    $('saveCorrection').disabled = false;
+    draw();
+  };
+  const projection = meta.bev_xy_from_global_xy;
+  if (projection && cLayer) {
+    const [[a,b],[c,d]] = projection;
+    const determinant = a*d - b*c;
+    if (Math.abs(determinant) < 1e-9) throw new Error('Không thể chiếu tâm box lên mặt phẳng global.');
+    $('correctionFiles').hidden = false;
+    $('saveCorrection').onclick = () => {
+      const boxes = [];
+      for (const frame of frames) {
+        if (!corrections.has(frame.token)) continue;
+        const [dx,dy,angle = 0] = corrections.get(frame.token);
+        const [x,y,z] = frame.centerC;
+        boxes.push({frame_id:frame.token, original_center_m:frame.centerC,
+          ...(hasYaw ? {original_yaw_rad:frame.yawC, yaw_rad:wrapYaw(frame.yawC + angle)} : {}),
+          center_m:[x+(d*dx-b*dy)/determinant, y+(a*dy-c*dx)/determinant, z]});
+      }
+      const payload = {version:hasYaw ? 2 : 1, clip_id:meta.scene, object_id:target, method:'C', coordinate_frame:'global', boxes};
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)], {type:'application/json'}));
+      link.href = url;
+      link.download = meta.scene + '-corrections-C.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('fileStatus').textContent = 'Đã xuất ' + boxes.length + ' box.';
+    };
+    $('openCorrection').onclick = () => $('correctionFile').click();
+    $('correctionFile').onchange = async event => {
+      const input = event.target;
+      if (!input.files.length) return;
+      try {
+        const data = JSON.parse(await input.files[0].text());
+        if (![1,2].includes(data.version) || data.clip_id !== meta.scene || data.object_id !== target ||
+            data.method !== 'C' || data.coordinate_frame !== 'global' || !Array.isArray(data.boxes) || !data.boxes.length)
+          throw new Error('File không khớp clip, vật thể hoặc phương pháp.');
+        const loaded = new Map();
+        for (const box of data.boxes) {
+          const frame = frames.find(f => f.token === box.frame_id);
+          if (!frame || loaded.has(frame.token) || !Array.isArray(box.center_m) ||
+              box.center_m.length !== 3 || !box.center_m.every(Number.isFinite) ||
+              !Array.isArray(box.original_center_m) || box.original_center_m.length !== 3 ||
+              !frame.centerC.every((v,i) => v === box.original_center_m[i]) || box.center_m[2] !== frame.centerC[2])
+            throw new Error('Tâm hoặc định danh box không khớp prediction gốc.');
+          const dx = box.center_m[0] - frame.centerC[0];
+          const dy = box.center_m[1] - frame.centerC[1];
+          let angle = 0;
+          if (data.version === 2) {
+            if (!hasYaw || box.original_yaw_rad !== frame.yawC || !Number.isFinite(box.yaw_rad))
+              throw new Error('Góc yaw không khớp với prediction gốc.');
+            angle = wrapYaw(box.yaw_rad - frame.yawC);
+          }
+          loaded.set(frame.token, [a*dx+b*dy,c*dx+d*dy,angle]);
+        }
+        for (const [token, offset] of loaded) corrections.set(token, offset);
+        cLayer.input.checked = true;
+        seek(frames.findIndex(f => loaded.has(f.token)));
+        $('saveCorrection').disabled = false;
+        $('fileStatus').textContent = 'Đã nạp ' + loaded.size + ' box.';
+      } catch (error) {
+        $('fileStatus').textContent = error.message;
+      } finally {
+        input.value = '';
+      }
+    };
+  }
+  let rotationHandle = null;
+  function pointerBearing(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left - rotationHandle.cx;
+    const y = rotationHandle.cy - (event.clientY - rect.top);
+    if (Math.hypot(x,y) < 3) return null;
+    const [[a,b],[c,d]] = projection;
+    const det = a*d-b*c;
+    return Math.atan2((a*y-c*x)/det,(d*x-b*y)/det);
+  }
+  let selectedToken = null;
+  let hitPath = null;
+  edit.onchange = () => {
+    stop();
+    selectedToken = null;
+    if (edit.checked) cLayer.input.checked = true;
+    draw();
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (drag || ![0, 1].includes(event.button)) return;
+    event.preventDefault();
+    const frame = frames[Number(slider.value)];
+    const editing = edit.checked && event.button === 0;
+    let rotate = false;
+    if (editing) {
+      stop();
+      const rect = canvas.getBoundingClientRect();
+      // Hit-test in canvas pixels, including the device pixel ratio.
+      const x = (event.clientX - rect.left) * canvas.width / rect.width;
+      const y = (event.clientY - rect.top) * canvas.height / rect.height;
+      rotate = rotationHandle && Math.hypot(event.clientX-rect.left-rotationHandle.x,
+        event.clientY-rect.top-rotationHandle.y) <= 11;
+      selectedToken = rotate || (hitPath && ctx.isPointInPath(hitPath,x,y)) ? frame.token : null;
+      draw();
+      if (!selectedToken) return;
+    }
+    canvas.setPointerCapture(event.pointerId);
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, editing, rotate, bearing:rotate ? pointerBearing(event) : null, token:frame.token};
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = (event.clientX - drag.x) / currentScale;
+    const dy = (drag.y - event.clientY) / currentScale;
+    if (drag.editing) {
+      if (frames[Number(slider.value)].token !== drag.token || !edit.checked) return;
+      const [x,y,angle = 0] = corrections.get(drag.token) || [0,0];
+      if (drag.rotate) {
+        if (!rotationHandle) return;
+        const bearing = pointerBearing(event);
+        if (bearing === null || drag.bearing === null) { drag.bearing = bearing; return; }
+        corrections.set(drag.token, [x,y,wrapYaw(angle + bearing - drag.bearing)]);
+        drag.bearing = bearing;
+      } else {
+        corrections.set(drag.token, [x + dx, y + dy, angle]);
+      }
+      $('saveCorrection').disabled = false;
+    } else {
+      panX -= dx;
+      panY -= dy;
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    draw();
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = null; canvas.classList.remove('dragging'); });
+  canvas.addEventListener('auxclick', event => { if (event.button === 1) event.preventDefault(); });
   function draw(){
     const i=Number(slider.value),f=frames[i],w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=window.devicePixelRatio||1;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
     updateConfidence(i);
@@ -95,7 +270,71 @@ function startViewer({meta,target,frames}){
     ctx.fillStyle='#a0b5ce';ctx.globalAlpha=Number($('pointOpacity').value)/100;const xy=cloud[i];for(let j=0;j<xy.length;j+=2){const x=px(xy[j]),y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.7,1.7);}ctx.globalAlpha=1;
     if($('history').checked){ctx.fillStyle='#b89aff';for(const [x,y] of f.historyXY){if(px(x)<0||px(x)>w||py(y)<0||py(y)>h)continue;ctx.beginPath();ctx.arc(px(x),py(y),2.3,0,Math.PI*2);ctx.fill();}}
     if($('vehicle').checked){ctx.fillStyle='#ff91bc';ctx.strokeStyle='#301e35';ctx.lineWidth=1;for(const index of f.vehicleIndices){ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}
-    for(const s of styles){const polygon=f.boxes[s.id];s.input.disabled=!polygon;s.label.classList.toggle('disabled',!polygon);if(!polygon||!s.input.checked)continue;ctx.beginPath();polygon.forEach(([x,y],j)=>j?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)));ctx.closePath();ctx.strokeStyle=s.color;ctx.setLineDash(s.dash);ctx.lineWidth=s.id==='GT'?2:3;if(s.id==='C'){ctx.fillStyle=s.color;ctx.globalAlpha=.06;ctx.fill();ctx.globalAlpha=1;}ctx.stroke();}ctx.setLineDash([]);
+    $('yawControl').hidden = !(hasYaw && edit.checked && selectedToken === f.token && cLayer?.input.checked);
+    if (document.activeElement !== yawInput) yawInput.value = ((corrections.get(f.token)?.[2] || 0)*180/Math.PI).toFixed(2);
+    hitPath = null;
+    rotationHandle = null;
+    for (const layer of styles) {
+      const polygon = f.boxes[layer.id];
+      layer.input.disabled = !polygon;
+      layer.label.classList.toggle('disabled', !polygon);
+      if (!polygon || !layer.input.checked) continue;
+      const isC = layer.id === 'C';
+      const [dx,dy,angle = 0] = isC && corrections.has(f.token) ? corrections.get(f.token) : [0,0];
+      const path = new Path2D();
+      let vertices = polygon;
+      if (isC && angle) {
+        // Undo the fixed-view projection before rotating around the global vertical.
+        const [[a,b],[c,d]] = projection;
+        const det = a*d-b*c;
+        const cx = polygon.reduce((sum,p) => sum+p[0],0)/polygon.length;
+        const cy = polygon.reduce((sum,p) => sum+p[1],0)/polygon.length;
+        vertices = polygon.map(([x,y]) => {
+          const gx = (d*(x-cx)-b*(y-cy))/det;
+          const gy = (a*(y-cy)-c*(x-cx))/det;
+          const rx = gx*Math.cos(angle)-gy*Math.sin(angle);
+          const ry = gx*Math.sin(angle)+gy*Math.cos(angle);
+          return [cx+a*rx+b*ry,cy+c*rx+d*ry];
+        });
+      }
+      vertices.forEach(([x,y],j) => {
+        if (j === 0) path.moveTo(px(x + dx), py(y + dy));
+        else path.lineTo(px(x + dx), py(y + dy));
+      });
+      path.closePath();
+      if (isC) {
+        hitPath = path;
+        if (!$('yawControl').hidden) {
+          const cx = px(dx + vertices.reduce((sum,v)=>sum+v[0],0)/4);
+          const cy = py(dy + vertices.reduce((sum,v)=>sum+v[1],0)/4);
+          const edgeX = px(dx + (vertices[0][0]+vertices[1][0])/2);
+          const edgeY = py(dy + (vertices[0][1]+vertices[1][1])/2);
+          const length = Math.hypot(edgeX-cx,edgeY-cy);
+          if (length > 0) rotationHandle = {cx,cy,edgeX,edgeY,
+            x:edgeX+22*(edgeX-cx)/length, y:edgeY+22*(edgeY-cy)/length};
+        }
+        ctx.fillStyle = layer.color;
+        ctx.globalAlpha = edit.checked && selectedToken === f.token ? .30 : .06;
+        ctx.fill(path);
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = layer.color;
+      ctx.setLineDash(layer.dash);
+      ctx.lineWidth = layer.id === 'GT' ? 2 : 3;
+      ctx.stroke(path);
+    }
+    ctx.setLineDash([]);
+    if (rotationHandle) {
+      const {edgeX,edgeY,x,y} = rotationHandle;
+      ctx.strokeStyle='#64e6b6';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(edgeX,edgeY);ctx.lineTo(x,y);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);
+      ctx.fillStyle='#64e6b6';ctx.fill();ctx.strokeStyle='#17212c';ctx.stroke();
+    }
+    const hint = edit.checked ? 'Kéo chấm xanh để xoay · Kéo trong box để dời · Chuột giữa di chuyển' : 'Kéo để di chuyển · Cuộn để zoom';
+    document.querySelector('.gesture-hint').textContent = hint;
+    canvas.title = hint;
     ctx.save();ctx.strokeStyle='#7ec8ff';ctx.fillStyle='#7ec8ff';ctx.lineWidth=1.5;ctx.globalAlpha=.65;ctx.beginPath();for(let k=0;k<=i;k++){const [x,y]=frames[k].ego.xy;k?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y));}ctx.stroke();ctx.globalAlpha=1;ctx.translate(px(f.ego.xy[0]),py(f.ego.xy[1]));ctx.rotate(-f.ego.yaw);ctx.beginPath();ctx.roundRect(-11,-6,22,12,3);ctx.fill();ctx.fillStyle='#183a50';ctx.fillRect(2,-4,4,8);ctx.restore();
     $('zoomValue').textContent=zoom.value+'%';$('opacityValue').textContent=$('pointOpacity').value+'%';$('viewTitle').textContent=closeup.checked?'Cận cảnh vật thể':'Toàn cảnh & quỹ đạo ego';$('focusTarget').setAttribute('aria-pressed',String(closeup.checked));$('focusScene').setAttribute('aria-pressed',String(!closeup.checked));$('layerCount').textContent=styles.filter(s=>s.input.checked).length+'/'+styles.length+' lớp';
     $('historyCount').textContent=f.historyXY.length.toLocaleString('vi-VN');$('vehicleCount').textContent=f.vehicleIndices.length.toLocaleString('vi-VN');$('pointCount').textContent=(xy.length/2).toLocaleString('vi-VN');$('frameType').textContent=f.keyframe?'Keyframe':'Frame dự đoán';$('history').disabled=!f.historyXY.length;$('noReturns').hidden=f.vehicleIndices.length!==0;
