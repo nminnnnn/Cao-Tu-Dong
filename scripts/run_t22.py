@@ -62,7 +62,8 @@ def score_clip(folder: Path, cfg: EvalConfig) -> list[dict]:
     return rows
 
 
-def plot(table: list[dict], category: str, groups: tuple[str, ...], levels: list[str], path: Path) -> None:
+def plot(table: list[dict], category: str, groups: tuple[str, ...], levels: list[str],
+         gaps: tuple[float, ...], n_clips: int, path: Path) -> None:
     fig, axes = plt.subplots(len(levels), len(groups), figsize=(max(7.5, 4.2 * len(groups)), max(4.2, 3.2 * len(levels))),
                              sharex=True, sharey=True, squeeze=False)
     for i, level in enumerate(levels):
@@ -71,25 +72,34 @@ def plot(table: list[dict], category: str, groups: tuple[str, ...], levels: list
             sel = [r for r in table if (r["category"], r["group"], r["level"]) == (category, group, level)]
             for method, (label, color, marker) in STYLE.items():
                 line = [r for r in sel if r["method"] == method]
-                x = range(len(line))
-                ax.plot(x, [100 * r["no_draw_no_edit_rate"] for r in line], color=color, marker=marker,
-                        linewidth=2, markersize=6, label=label)
+                if line:
+                    ax.plot([gaps.index(r["gap_s"]) for r in line],
+                            [100 * r["no_draw_no_edit_rate"] for r in line], color=color, marker=marker,
+                            linewidth=2, markersize=6, label=label)
             ceiling = [r for r in sel if r["method"] == "C"]
-            ax.plot(range(len(ceiling)), [100 * r["ceiling"] for r in ceiling], "--", color="#8a8a8a",
-                    linewidth=1.2, label="Ceiling (all non-keyframes pass)")
-            ax.set_xticks(range(len(ceiling)), [f"{r['gap_s']:g}" for r in ceiling])
+            if ceiling:
+                ax.plot([gaps.index(r["gap_s"]) for r in ceiling], [100 * r["ceiling"] for r in ceiling],
+                        "--", color="#8a8a8a", linewidth=1.2, label="Ceiling (all non-keyframes pass)")
+            else:
+                ax.text(0.5, 0.5, "No data", transform=ax.transAxes, ha="center", color="#666666")
+            # positions come from the config so that empty panels keep the shared axis intact
+            ax.set_xticks(range(len(gaps)), [f"{g:g}" for g in gaps])
+            ax.set_xlim(-0.2, len(gaps) - 0.8)
             ax.set_ylim(0, 100)
             ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
             ax.spines[["top", "right"]].set_visible(False)
-            ax.set_title(f"{group} · {level} (n={ceiling[0]['n_boxes']:,})", fontsize=10)
+            n_boxes = ceiling[0]["n_boxes"] if ceiling else 0
+            ax.set_title(f"{group} · {level} (n={n_boxes:,})", fontsize=10)
             if j == 0:
                 ax.set_ylabel("No draw, no edit (% of boxes)")
             if i == len(levels) - 1:
                 ax.set_xlabel("Keyframe gap (s)")
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9)
+    # collect from every panel: the first one may be empty
+    entries = {label: handle for ax in axes.flat for handle, label in zip(*ax.get_legend_handles_labels())}
+    fig.legend(list(entries.values()), list(entries), loc="lower center", ncol=3, frameon=False, fontsize=9)
     note = " · stationary/moving comes from GT spread (circular)" if len(groups) > 1 else ""
-    fig.suptitle(f"Keyframe budget, {category}: 4 OpenScene clips, auto labels{note}", fontsize=11)
+    noun = "clip" if n_clips == 1 else "clips"
+    fig.suptitle(f"Keyframe budget, {category}: {n_clips} OpenScene {noun}, auto labels{note}", fontsize=11)
     fig.tight_layout(rect=(0, 0.1 if len(levels) > 1 else 0.18, 1, 0.95))
     fig.savefig(path, dpi=140)
     plt.close(fig)
@@ -144,8 +154,9 @@ def main() -> None:
     _write_csv(args.out / "per_clip_vehicle.csv", per_clip)
     _write_csv(args.out / "motion_sensitivity_vehicle.csv", sensitivity)
     levels = list(cfg.levels)
-    plot(table, "vehicle", GROUPS, levels, args.out / "curve_vehicle.png")
-    plot(table, "pedestrian", ("all",), levels[:1], args.out / "curve_pedestrian.png")
+    plot(table, "vehicle", GROUPS, levels, cfg.keyframe_gaps_s, len(clips), args.out / "curve_vehicle.png")
+    plot(table, "pedestrian", ("all",), levels[:1], cfg.keyframe_gaps_s, len(clips),
+         args.out / "curve_pedestrian.png")
     (args.out / "meta.json").write_text(json.dumps(dict(
         clips=[c.name for c in clips], input=str(args.input), methods=METHODS,
         config=json.loads(args.config.read_text(encoding="utf-8")), sensitivity_m=args.sensitivity_m,
