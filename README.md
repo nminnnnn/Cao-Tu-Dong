@@ -130,6 +130,8 @@ Mục tiêu chung: **“Vẽ một lần, duyệt theo ngoại lệ”**. Mỗi 
 | **Minh Triết — Metrics & benchmark** | Viết bộ chấm tự động từ ngày đầu; primary metric là tỉ lệ box không cần vẽ/sửa; 3D IoU, center/yaw error, dimension consistency, ghost-box; tách stationary/moving | `src/evaluation/`; `docs/evaluation.md`; keyframe-budget curve theo 0.5/1/2/4/8 s; bảng A/B/C/baseline; không dùng ID continuity làm metric chính | Thịnh cung cấp GT; Bình An cung cấp các method; số liệu phải có file kết quả |
 | **Thái An — User test & demo story** | Thiết kế protocol manual vs tool; đo chéo thời gian/thao tác; chọn 3 cảnh demo xe đỗ/xe chạy/khúc cua; chuẩn bị slide, video fallback và thông điệp sản phẩm | `results/manual_baseline.csv`, `results/user_test.csv`; kịch bản demo dưới 3 phút; bảng vẽ tay/sửa/máy đề xuất; slide roadmap 4 giai đoạn | Minh phụ trách UI; Triết cung cấp số liệu; cả nhóm rehearsal |
 
+Các tài liệu triển khai T06/T16/T18 hiện nằm ở [protocol đo người dùng](docs/human_test_protocol.md), [kịch bản demo](docs/demo_story.md), [slide source](docs/demo_slides.md), [fallback video/screenshot](docs/demo_video_fallback.md) và các handoff [T06](handoffs/T06.md), [T16](handoffs/T16.md), [T18](handoffs/T18.md). CSV đang ở trạng thái `planned/blocked` cho tới khi có quan sát người dùng và evidence thật; chạy `scripts/validate_human_results.py` trước khi chuyển sang `measured`.
+
 ### Quy tắc ghép việc hằng ngày
 
 1. **Một JSON contract dùng chung ngay từ ngày đầu:** `object_id`, `frame_id`, `timestamp`, center, dimensions, yaw, coordinate frame, source, lifecycle, point count và confidence/review flag khi có.
