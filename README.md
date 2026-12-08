@@ -4,6 +4,18 @@
 
 Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
 
+## Website và extension local
+
+Chạy website, workspace BEV và API local theo `logic-web-exten`:
+
+```powershell
+.venv/Scripts/python.exe scripts/serve_egoprop.py
+```
+
+Mở **http://127.0.0.1:8000**. Cài Chrome/Edge extension bằng **Load unpacked** thư mục [`extension/`](extension). Mặc định dịch vụ chỉ đọc; dùng `--allow-write` sau khi kiểm tra trên job CVAT thử để bật ghi một track có xác nhận và readback. Hỗ trợ Bearer API access token và Token đăng nhập cũ, giữ credential trong bộ nhớ local.
+
+Hướng dẫn scene/mapping, API, đóng gói và kiểm thử: [`web/README.md`](web/README.md). Kết quả và giới hạn nghiệm thu: [`handoffs/WEB-EXT.md`](handoffs/WEB-EXT.md).
+
 **Thành viên**
 
 | STT | Họ tên | MSSV | Vai trò |

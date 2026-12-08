@@ -12,3 +12,4 @@ __pycache__/
 .env
 .pytest_cache/
 evidence/
+/logic-web-exten
