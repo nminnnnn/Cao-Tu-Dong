@@ -78,8 +78,11 @@ def test_track_handoff_covers_bev_export_and_recomputation(tmp_path):
     _, _, before = load_review_predictions(first / "propagation/fixed", frames)
     _, _, after = load_review_predictions(corrected / "propagation/fixed", frames)
     assert before["C"]["car", "f1"].center_x == 11
-    assert after["C"]["car", "f1"].center_x == 13
-    assert after["C"]["car", "f3"].center_x == 15
+    assert payload["meta"]["c_algorithm"] == "pchip_template"
+    assert "C" in payload["frames"][1]["confidence"]
+    assert after["C"]["car", "f2"].center_x == 16
+    assert after["C"]["car", "f1"] != before["C"]["car", "f1"]
+    assert after["C"]["car", "f3"] != before["C"]["car", "f3"]
     assert after["C"]["car", "f0"] == before["C"]["car", "f0"]
     assert after["C"]["car", "f4"] == before["C"]["car", "f4"]
     assert hashlib.sha256((run / "pred_b.json").read_bytes()).hexdigest() == original_hash

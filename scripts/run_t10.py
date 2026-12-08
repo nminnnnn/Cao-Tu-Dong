@@ -82,7 +82,7 @@ def main() -> None:
         name, target = clip["name"], clip["track_token"]
         folder = args.input / name
         manifest = folder / "manifest.json"
-        frames = load_manifest(manifest)
+        frames = load_manifest(manifest, args.data)
         paired = {}
         for item, row, frame in zip(clip["frames"], read_json(manifest), frames, strict=True):
             if (item["frame_id"], item["timestamp_us"], item["lidar"], item["cameras"]) != (

@@ -78,7 +78,7 @@ def main() -> None:
         (destination / "scene_gt.json").write_text(json.dumps(gt, indent=2), encoding="utf-8")
         print(f"{name}: {len(frames)} frames, {len(gt)} GT boxes; devkit and point files checked", flush=True)
         subprocess.run([sys.executable, str(ROOT / "scripts/run_propagation.py"),
-                        "--manifest", str(destination / "manifest.json"),
+                        "--data", str(args.data), "--manifest", str(destination / "manifest.json"),
                         "--gt", str(destination / "scene_gt.json"), "--sequence", name,
                         "--benchmark", "--out", str(destination / "benchmark")], check=True)
         import csv
@@ -89,7 +89,7 @@ def main() -> None:
                     assert int(row["n_hand_drawn"]) == int(row["n_boxes"])
                     assert int(row["n_auto_ok"]) == 0
             all_summaries.extend(scene_summaries)
-        by_frame = {f.frame_id: f for f in load_manifest(destination / "manifest.json")}
+        by_frame = {f.frame_id: f for f in load_manifest(destination / "manifest.json", args.data)}
         gt_index = index_boxes(load_boxes(destination / "scene_gt.json"))
         checked, iou_checks, max_iou_delta = 0, 0, 0.0
         for run in sorted((destination / "benchmark").glob("gap-*s")):

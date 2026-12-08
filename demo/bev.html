@@ -47,7 +47,7 @@ main{height:100dvh;min-height:600px;max-width:1920px;margin:auto;padding:20px 24
 function startViewer({meta,target,frames}){
   if(!meta||!Array.isArray(frames)||!frames.length||!frames.every(f=>f.boxes?.GT&&f.ego&&f.xy))throw new Error('Dữ liệu demo không hợp lệ. Hãy chọn file BEV đã được tạo.');
   const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),slider=$('slider'),zoom=$('zoom'),closeup=$('closeup');
-  const styles=[{id:'A',title:'Copy box',color:'#ffb47c',dash:[]},{id:'B',title:'Ego-pose',color:'#7ec8ff',dash:[]},{id:'baseline',title:'Nội suy LiDAR',color:'#bd9dff',dash:[5,4]},{id:'C',title:'Nội suy global',color:'#64e6b6',dash:[]},{id:'GT',title:'Nhãn chuẩn',color:'#f0dfaa',dash:[6,4]}].filter(s=>frames.some(f=>f.boxes[s.id]));
+  const styles=[{id:'A',title:'Copy box',color:'#ffb47c',dash:[]},{id:'B',title:'Ego-pose',color:'#7ec8ff',dash:[]},{id:'baseline',title:'Nội suy LiDAR',color:'#bd9dff',dash:[5,4]},{id:'C',title:meta.c_algorithm==='pchip_template'?'PCHIP + mẫu LiDAR':meta.c_algorithm==='pchip_xy'?'PCHIP':'Nội suy global',color:'#64e6b6',dash:[]},{id:'GT',title:'Nhãn chuẩn',color:'#f0dfaa',dash:[6,4]}].filter(s=>frames.some(f=>f.boxes[s.id]));
   const cloud = new Map();
   function pointsForFrame(index) {
     if (!cloud.has(index)) {

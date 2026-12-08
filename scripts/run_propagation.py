@@ -17,10 +17,20 @@ from evaluation.scoring import DEFAULT_CONFIG, GROUPS, EvalConfig, evaluate
 from propagation.methods import FrameContext, METHODS, propagate_tracks, validate_frames
 
 
-def load_manifest(path: Path) -> list[FrameContext]:
+def load_manifest(path: Path, data: Path | None = None) -> list[FrameContext]:
     rows = json.loads(path.read_text(encoding="utf-8"))
+    names = [row.get("lidar_path") for row in rows]
+    if any(names):
+        if not all(names):
+            raise ValueError("Manifest must specify lidar_path for every frame")
+        repo = Path(__file__).resolve().parents[1]
+        roots = [data] if data is not None else [path.parent, repo/"data/openscene", repo/"data/nuscenes"]
+        data = next((root for root in roots if all((root/name).is_file() for name in names)), None)
+        if data is None:
+            raise FileNotFoundError("Missing LiDAR files for C. Specify the scan root with --data.")
     frames = [FrameContext(row["frame_id"], row["timestamp_us"] / 1e6,
-                           np.asarray(row["global_from_lidar"], dtype=float)) for row in rows]
+                           np.asarray(row["global_from_lidar"], dtype=float),
+                           data / row["lidar_path"] if row.get("lidar_path") else None) for row in rows]
     validate_frames(frames)
     return frames
 
@@ -72,6 +82,7 @@ def select_timestamp_keyframes(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--data", type=Path, help="Root of LiDAR files referenced by the manifest")
     parser.add_argument("--sequence", help="Scene/sequence identifier for run metadata")
     parser.add_argument("--keyframes", type=Path, help="JSON array of global keyframe cuboids; not the ID-only mapping")
     parser.add_argument("--gt", type=Path, help="Optional GT for evaluation; required for --benchmark")
@@ -86,7 +97,7 @@ def main() -> None:
     if args.out.exists():
         parser.error("Output directory already exists; choose a new run directory")
     started = perf_counter()
-    frames = load_manifest(args.manifest)
+    frames = load_manifest(args.manifest, args.data)
     frame_ids = [f.frame_id for f in frames]
     cfg = EvalConfig.load(args.config)
     gt_list = load_boxes(args.gt) if args.gt else []
@@ -133,6 +144,7 @@ def main() -> None:
     if summaries:
         _write_csv(args.out / "summary.csv", summaries)
     metadata = dict(
+        c_algorithm="pchip_template" if frames[0].lidar_path else "pchip_xy",
         methods=METHODS, manifest=str(args.manifest.resolve()),
         sequence=args.sequence,
         frame_range=[frame_ids[0], frame_ids[-1]],

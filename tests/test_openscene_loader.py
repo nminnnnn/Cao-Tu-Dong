@@ -147,7 +147,7 @@ def test_script_output_runs_through_propagation_and_scoring(tmp_path):
     clip = tmp_path / "out" / "turn"
     meta = json.loads((clip / "meta.json").read_text(encoding="utf-8"))
     assert meta["points_frame"] == "ego" and meta["checks"]["target_points_min"] == 50
-    run("run_propagation.py", "--manifest", clip / "manifest.json", "--gt", clip / "scene_gt.json",
+    run("run_propagation.py", "--data", data, "--manifest", clip / "manifest.json", "--gt", clip / "scene_gt.json",
         "--benchmark", "--out", tmp_path / "bench")
     rows = json.loads((tmp_path / "bench" / "gap-8s" / "details_B.json").read_text(encoding="utf-8"))["boxes"]
     predicted = [r for r in rows if r["status"] == "predicted"]
@@ -157,7 +157,7 @@ def test_script_output_runs_through_propagation_and_scoring(tmp_path):
     gt = json.loads((clip / "gt.json").read_text(encoding="utf-8"))
     keyfile = tmp_path / "keys.json"
     keyfile.write_text(json.dumps([dict(row, source="manual") for row in (gt[0], gt[-1])]))
-    run("run_propagation.py", "--manifest", clip / "manifest.json", "--keyframes", keyfile,
+    run("run_propagation.py", "--data", data, "--manifest", clip / "manifest.json", "--keyframes", keyfile,
         "--out", tmp_path / "review")
     html = tmp_path / "bev.html"
     run("build_bev.py", "--data", data, "--run", clip, "--predictions",

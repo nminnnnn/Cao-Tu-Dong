@@ -8,6 +8,9 @@ from __future__ import annotations
 from bisect import bisect_right
 from dataclasses import dataclass, replace
 import math
+from pathlib import Path
+from scipy.interpolate import PchipInterpolator
+from propagation.template_fit import inside, fit, points_for
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -26,6 +29,7 @@ class FrameContext:
     frame_id: str
     timestamp: float  # seconds, LiDAR timestamp
     global_from_lidar: np.ndarray
+    lidar_path: Path | None = None
 
     def __post_init__(self) -> None:
         matrix = np.array(self.global_from_lidar, dtype=float, copy=True)
@@ -91,7 +95,8 @@ def propagate_tracks(
 ) -> dict[tuple[str, str], Cuboid]:
     """A: LiDAR hold; baseline: LiDAR interpolation; B: global hold; C: global interpolation.
 
-    Only keyframe boxes and sensor metadata are accepted, never intermediate GT.
+    C uses timestamp-based PCHIP in global XY, then matches scans from adjacent
+    keyframes when LiDAR paths are supplied. No intermediate GT is used.
     A retains the full local quaternion while copying. The baseline interpolates
     local yaw only, matching the project's upright cuboid representation.
     Re-running with edited keyframes regenerates the entire affected track.
@@ -118,6 +123,11 @@ def propagate_tracks(
         dimensions = dict(dimension_length=seed.dimension_length,
                           dimension_width=seed.dimension_width,
                           dimension_height=seed.dimension_height)
+        curve = None
+        samples = {}
+        if method == "C" and len(track) > 1:
+            curve = PchipInterpolator(times, [(b.center_x, b.center_y) for b in track],
+                                      extrapolate=False)
         for frame in frames[order[seed.frame_id]:order[track[-1].frame_id] + 1]:
             left_index = bisect_right(times, frame.timestamp) - 1
             left = track[left_index]
@@ -142,12 +152,21 @@ def propagate_tracks(
                     end_center = np.array([right.center_x, right.center_y, right.center_z])
                     center = center + alpha * (end_center - center)
                     yaw = interpolate_yaw_shortest_path(left.yaw, right.yaw, alpha)
-            output[obj, frame.frame_id] = replace(
+            if method == "C":
+                center[:2] = curve(frame.timestamp)
+            proposal = replace(
                 left, frame_id=frame.frame_id, timestamp=frame.timestamp,
                 center_x=float(center[0]), center_y=float(center[1]), center_z=float(center[2]),
                 yaw=float(yaw), source={"A": "copy_box", "B": "ego_pose"}.get(method, "interpolation"),
                 **dimensions,
             )
+            if method == "C" and frame.lidar_path is not None:
+                for key in (left, right):
+                    if key.frame_id not in samples:
+                        samples[key.frame_id] = inside(points_for(by_frame[key.frame_id]), key)
+                template = np.concatenate((samples[left.frame_id], samples[right.frame_id]))
+                proposal = fit(proposal, points_for(frame), template)
+            output[obj, frame.frame_id] = proposal
     return output
 
 
