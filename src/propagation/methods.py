@@ -19,6 +19,10 @@ from evaluation.scoring import Method
 from propagation.geometry import reframe_box
 
 METHODS = ("A", "baseline", "B", "C")
+# Opt-in only: BEV, the 41-frame demo and T22 plots fix their method list to METHODS.
+# D: ego-pose + cubic Hermite (Catmull-Rom) through neighbouring keyframes, 08/12.
+EXPERIMENTAL_METHODS = ("D",)
+ALL_METHODS = METHODS + EXPERIMENTAL_METHODS
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,35 @@ def interpolate_yaw_shortest_path(start: float, end: float, alpha: float) -> flo
     if not all(math.isfinite(v) for v in (start, end, alpha)) or not 0 <= alpha <= 1:
         raise ValueError("Yaw and alpha must be finite; alpha must be in [0, 1]")
     return wrap_angle(start + alpha * wrap_angle(end - start))
+
+
+def _unwrapped_yaws(track: Sequence[Cuboid]) -> list[float]:
+    """Keyframe yaws made continuous: each step takes the shortest arc, as C does between two keyframes."""
+    yaws = [track[0].yaw]
+    for box in track[1:]:
+        yaws.append(yaws[-1] + wrap_angle(box.yaw - yaws[-1]))
+    return yaws
+
+
+def hermite_between_keyframes(values: Sequence[float], times: Sequence[float], index: int, timestamp: float) -> float:
+    """Cubic Hermite value at `timestamp` in [times[index], times[index + 1]].
+
+    Tangents are non-uniform Catmull-Rom: the slope between the neighbouring keyframes, one-sided
+    at the track ends. With two keyframes this is exactly C's straight line; with more it follows
+    constant acceleration exactly on evenly spaced keyframes and bends through turns.
+    """
+    n = len(values)
+    if n < 2 or not 0 <= index < n - 1 or not times[index] <= timestamp <= times[index + 1]:
+        raise ValueError("timestamp must lie between keyframes index and index + 1")
+
+    def slope(i: int) -> float:
+        lo, hi = max(i - 1, 0), min(i + 1, n - 1)
+        return (values[hi] - values[lo]) / (times[hi] - times[lo])
+
+    h = times[index + 1] - times[index]
+    s = (timestamp - times[index]) / h
+    return ((2 * s**3 - 3 * s**2 + 1) * values[index] + (s**3 - 2 * s**2 + s) * h * slope(index)
+            + (-2 * s**3 + 3 * s**2) * values[index + 1] + (s**3 - s**2) * h * slope(index + 1))
 
 
 def validate_frames(frames: Sequence[FrameContext]) -> dict[str, FrameContext]:
@@ -89,15 +122,16 @@ def propagate_tracks(
     frames: Sequence[FrameContext],
     method: str,
 ) -> dict[tuple[str, str], Cuboid]:
-    """A: LiDAR hold; baseline: LiDAR interpolation; B: global hold; C: global interpolation.
+    """A: LiDAR hold; baseline: LiDAR interpolation; B: global hold; C: global interpolation;
+    D (experimental): global cubic Hermite through neighbouring keyframes (x, y, yaw; z linear as in C).
 
     Only keyframe boxes and sensor metadata are accepted, never intermediate GT.
     A retains the full local quaternion while copying. The baseline interpolates
     local yaw only, matching the project's upright cuboid representation.
     Re-running with edited keyframes regenerates the entire affected track.
     """
-    if method not in METHODS:
-        raise ValueError(f"Unknown method {method!r}; choose {METHODS}")
+    if method not in ALL_METHODS:
+        raise ValueError(f"Unknown method {method!r}; choose {ALL_METHODS}")
     by_frame = validate_frames(frames)
     order = {frame.frame_id: i for i, frame in enumerate(frames)}
     output: dict[tuple[str, str], Cuboid] = {}
@@ -114,6 +148,9 @@ def propagate_tracks(
             _validate_box(box, obj, by_frame[box.frame_id])
         track = sorted(supplied, key=lambda b: order[b.frame_id])
         times = [by_frame[b.frame_id].timestamp for b in track]
+        if method == "D":
+            xs, ys = [b.center_x for b in track], [b.center_y for b in track]
+            yaws = _unwrapped_yaws(track)
         seed = track[0]
         dimensions = dict(dimension_length=seed.dimension_length,
                           dimension_width=seed.dimension_width,
@@ -138,10 +175,14 @@ def propagate_tracks(
             else:
                 center = np.array([left.center_x, left.center_y, left.center_z])
                 yaw = left.yaw
-                if method == "C":
+                if method in ("C", "D"):
                     end_center = np.array([right.center_x, right.center_y, right.center_z])
                     center = center + alpha * (end_center - center)
                     yaw = interpolate_yaw_shortest_path(left.yaw, right.yaw, alpha)
+                if method == "D":  # keep C's height, bend the footprint and heading
+                    center[0] = hermite_between_keyframes(xs, times, left_index, frame.timestamp)
+                    center[1] = hermite_between_keyframes(ys, times, left_index, frame.timestamp)
+                    yaw = wrap_angle(hermite_between_keyframes(yaws, times, left_index, frame.timestamp))
             output[obj, frame.frame_id] = replace(
                 left, frame_id=frame.frame_id, timestamp=frame.timestamp,
                 center_x=float(center[0]), center_y=float(center[1]), center_z=float(center[2]),

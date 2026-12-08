@@ -23,7 +23,7 @@ from evaluation.scoring import DEFAULT_CONFIG, EvalConfig, evaluate
 from propagation.confidence import (DEFAULT_CONFIG as CONFIDENCE_CONFIG, LEVELS, BoxSignals, ConfidenceConfig,
                                     PointIndex, apply_fit, assess_signals, fit_template, keyframe_context,
                                     motion_disagreement)
-from propagation.methods import METHODS, propagate_tracks
+from propagation.methods import ALL_METHODS, METHODS, propagate_tracks
 from propagation.openscene_loader import read_pcd_xyz
 from t15_review_metrics import write_review_tables
 
@@ -172,7 +172,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="New run directory")
     parser.add_argument("--clip", action="append", help="Clip name; repeatable. Default: all clips")
     parser.add_argument("--gap", type=float, nargs="*", help="Keyframe gaps in seconds. Default: eval config")
-    parser.add_argument("--method", nargs="*", choices=METHODS, default=list(METHODS))
+    parser.add_argument("--method", nargs="*", choices=ALL_METHODS, default=list(METHODS),
+                        help="Default: A, baseline, B, C. D is experimental and runs only when named")
     parser.add_argument("--jobs", type=int, help="Parallel clips. Default: one per clip, up to the CPU count")
     parser.add_argument("--eval-config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--config", type=Path, default=CONFIDENCE_CONFIG)
