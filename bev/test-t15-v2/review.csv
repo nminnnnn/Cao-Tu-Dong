@@ -1,0 +1,9 @@
+clip,threshold,frames,flagged,failed_gt,flagged_failed,flagged_passed,green_failed
+ego-stationary,strict,35,21,0,0,21,0
+ego-stationary,loose,35,21,0,0,21,0
+ego-turn,strict,35,35,9,9,26,0
+ego-turn,loose,35,35,3,3,32,0
+moving-vehicle,strict,35,35,5,5,30,0
+moving-vehicle,loose,35,35,3,3,32,0
+near-stationary-vehicle,strict,35,0,1,0,0,1
+near-stationary-vehicle,loose,35,0,0,0,0,0

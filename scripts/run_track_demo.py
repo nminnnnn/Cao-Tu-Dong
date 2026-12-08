@@ -103,7 +103,7 @@ def main() -> None:
     if args.keyframes:
         keyframes = load_boxes(args.keyframes)
     else:
-        contexts = load_manifest(args.run / "manifest.json")[start:end + 1]
+        contexts = load_manifest(args.run / "manifest.json", args.data)[start:end + 1]
         keyframes = select_timestamp_keyframes(gt, contexts, args.gap, EvalConfig.load(args.config).frame_period_s)[target]
     indexed = index_boxes(keyframes)
     if (not set(indexed) <= {(target, fid) for fid in ids}
@@ -114,7 +114,7 @@ def main() -> None:
     keyfile = args.out / "keyframe_boxes.json"
     keyfile.write_text(json.dumps([asdict(b) for b in keyframes], indent=2), encoding="utf-8")
     subprocess.run([sys.executable, str(ROOT / "scripts/run_propagation.py"),
-                    "--manifest", str((args.run / "manifest.json").resolve()),
+                    "--data", str(args.data), "--manifest", str((args.run / "manifest.json").resolve()),
                     "--sequence", meta["scene"], "--keyframes", str(keyfile),
                     "--gt", str(args.run / "gt.json"), "--config", str(args.config),
                     "--out", str(args.out / "propagation")], check=True)
@@ -125,7 +125,8 @@ def main() -> None:
         exported = args.out / "cvat" / method
         export_track(args.run, args.data, exported, prediction_dir, method)
         checks[method] = verify_cvat_export(args.run, args.data, prediction_dir, exported, method)
-    sources = ["src/propagation/methods.py", "src/propagation/review_io.py", "scripts/run_track_demo.py",
+    sources = ["src/propagation/template_fit.py", "src/propagation/confidence.py", "configs/confidence.json",
+               "src/propagation/methods.py", "src/propagation/review_io.py", "scripts/run_track_demo.py",
                "scripts/run_propagation.py", "scripts/build_bev.py", "src/cvat/export_track.py", "demo/bev.html"]
     report = dict(sequence=meta["scene"], dataset=meta["dataset"], object_id=target,
                   sample_range=[start, end], n_frames=len(frames), frame_ids=ids,

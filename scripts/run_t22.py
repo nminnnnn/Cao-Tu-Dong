@@ -41,9 +41,9 @@ def summarize(rows: list[dict], level: str) -> dict:
                 mean_center_error_m=sum(errors) / len(errors) if errors else None)
 
 
-def score_clip(folder: Path, cfg: EvalConfig) -> list[dict]:
+def score_clip(folder: Path, cfg: EvalConfig, data: Path | None = None) -> list[dict]:
     """One row per (box, gap, method); evaluation is run track by track."""
-    frames = load_manifest(folder / "manifest.json")
+    frames = load_manifest(folder / "manifest.json", data)
     ids = [f.frame_id for f in frames]
     tracks: dict[str, list[Cuboid]] = defaultdict(list)
     for row in json.loads((folder / "scene_gt.json").read_text(encoding="utf-8")):
@@ -112,13 +112,14 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--sensitivity-m", type=float, nargs="*", default=[1.0, 2.0],
                         help="Extra stationary thresholds, reported separately; config is unchanged")
+    parser.add_argument("--data", type=Path, help="LiDAR root for method C")
     args = parser.parse_args()
     cfg = EvalConfig.load(args.config)
     clips = sorted(p for p in args.input.iterdir() if (p / "scene_gt.json").is_file())
     if not clips:
         parser.error("No clip folders with scene_gt.json under --input")
     args.out.mkdir(parents=True, exist_ok=False)
-    rows = [row for clip in clips for row in score_clip(clip, cfg)]
+    rows = [row for clip in clips for row in score_clip(clip, cfg, args.data)]
 
     cells: dict[tuple, list[dict]] = defaultdict(list)
     for r in rows:

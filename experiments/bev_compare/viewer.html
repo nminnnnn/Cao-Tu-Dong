@@ -1,0 +1,36 @@
+﻿<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__CLIP__ · __METHOD__</title>
+<style>
+*{box-sizing:border-box}body{margin:1rem auto;padding:0 1rem;max-width:1200px;background:#101923;color:#eaf2fa;font:16px system-ui}header,nav,section{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}h1{font-size:1.35rem}a{color:#90cbff}canvas{width:100%;height:55vh;background:#07101a;border:1px solid #34475a}input[type=range]{width:min(38vw,420px)}button,select{padding:.35rem}output{line-height:1.7}.gt{color:#ffe69c}.pred{color:#67e6ba}.tpl{color:#bda8ff}
+</style><header><a href="../index.html">Các clip</a><h1>__CLIP__</h1><select id="method" aria-label="Phương pháp"></select></header>
+<nav><button id="prev">Trước</button><label>Frame <input id="slider" type="range" min="0" step="1"></label><b id="frame"></b><button id="next">Sau</button><label>Thu phóng <input id="zoom" type="range" min="6" max="48" value="20"></label></nav>
+<section><label class="pred"><input id="prediction" type="checkbox" checked> Box dự đoán</label><label class="gt"><input id="truth" type="checkbox" checked> Nhãn chuẩn</label><label class="tpl"><input id="model" type="checkbox"> Mẫu điểm từ keyframe</label></section>
+<canvas id="map"></canvas><output id="stats"></output>
+<script src="frames.js"></script><script>
+const current="__METHOD__",el=id=>document.getElementById(id),slider=el("slider");
+for(const m of Object.keys(frames[0].methods))el("method").add(new Option(m,m,false,m===current));
+slider.max=frames.length-1;
+slider.value=Math.min(+location.hash.slice(1)||0,frames.length-1);
+el("method").onchange=()=>location.href="bev_"+el("method").value+".html#"+slider.value;
+const cache=new Map();
+function draw(){
+ const f=frames[+slider.value],m=f.methods[current],s=m.stats,c=el("map"),ctx=c.getContext("2d");
+ c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;
+ const scale=Math.min(c.width,c.height)/Number(el("zoom").value),X=x=>c.width/2+x*scale,Y=y=>c.height/2-y*scale;
+ if(!cache.has(f.sample))cache.set(f.sample,new Float32Array(Uint8Array.from(atob(f.xy),v=>v.charCodeAt(0)).buffer));
+ const pts=cache.get(f.sample);
+ ctx.fillStyle="#8caac2";for(let i=0;i<pts.length;i+=2)ctx.fillRect(X(pts[i]),Y(pts[i+1]),2,2);
+ if(el("model").checked){ctx.fillStyle="#bda8ff";const a=Math.cos(m.yaw),b=Math.sin(m.yaw);
+ for(const [x,y] of f.template)ctx.fillRect(X(m.xy[0]+a*x-b*y),Y(m.xy[1]+b*x+a*y),3,3);}
+ function box(poly,color,dash){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2*devicePixelRatio;ctx.setLineDash(dash);
+ poly.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.closePath();ctx.stroke();}
+ if(el("prediction").checked)box(m.box,"#67e6ba",[]);
+ if(el("truth").checked)box(f.gt,"#ffe69c",[7,5]);
+ el("frame").textContent=f.sample+" / "+slider.max;
+ el("stats").textContent=(f.key?"Keyframe":"T15: "+s.t15+(s.reasons?" ("+s.reasons+")":""))+
+ " · Lệch tâm "+s.center_error_m.toFixed(2)+" m · IoU 3D "+s.iou_3d.toFixed(3)+" · Dịch do khớp mẫu "+s.fit_shift_m.toFixed(2)+" m · "+s.lidar_points+" điểm trong box";
+ history.replaceState(null,"","#"+slider.value);
+}
+el("prev").onclick=()=>{slider.stepDown();draw()};el("next").onclick=()=>{slider.stepUp();draw()};
+document.querySelectorAll("input").forEach(i=>i.oninput=draw);window.addEventListener("resize",draw);draw();
+</script></html>
