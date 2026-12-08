@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from evaluation.cuboid import Cuboid, index_boxes
 from evaluation.geometry import bev_corners
-from propagation.confidence import ConfidenceConfig, assess, keyframe_context
-from propagation.template_fit import inside
+from propagation.confidence import (BoxSignals, ConfidenceConfig, PointIndex, assess_signals,
+                                    fit_template, keyframe_context, motion_disagreement)
 from evaluation.geometry import center_error_m, yaw_error_deg
 from propagation.geometry import reframe_box
 from propagation.review_io import load_review_predictions
@@ -91,7 +91,7 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
     algorithm = None
     if predictions is not None:
         algorithm = json.loads((predictions.parent / "meta.json").read_bytes()).get("c_algorithm")
-    counts = {}
+    indexes = {}
     frames = []
     # Keep the map fixed to the first LiDAR pose so ego motion is visible.
     scene_from_global = np.linalg.inv(segment[0]["global_from_lidar"])
@@ -129,8 +129,7 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
             raise ValueError(f"Invalid LiDAR sweep at {token}")
         if algorithm:
             pose = np.asarray(frame["global_from_lidar"])
-            global_xyz = points[:3].T @ pose[:3, :3].T + pose[:3, 3]
-            counts[token] = len(inside(global_xyz, layers["C"][target, token]))
+            indexes[token] = PointIndex(points[:3].T, pose)
         gt = layers["GT"][target, token]
         center, rotation = reframe_box(
             np.array([gt.center_x, gt.center_y, gt.center_z]),
@@ -164,14 +163,28 @@ def make_demo(data: Path, run: Path, predictions: Path | None = None, output: Pa
             if frame["keyframe"]:
                 continue
             token = frame["token"]
-            box = layers["C"][target, token]
-            context = keyframe_context(keys, box.timestamp)
-            near = context.nearest_keyframe
-            level, reasons = assess(box.category, counts[token], counts[near.frame_id], context, config)
-            frame.setdefault("confidence", {})["C"] = dict(
-                level=level, reasons=list(reasons), lidar_points=str(counts[token]),
-                center_shift_m=str(round(center_error_m(box, near), 3)),
-                yaw_shift_deg=str(round(yaw_error_deg(box.yaw, near.yaw), 2)))
+            for method, predictions_by_id in layers.items():
+                if method == "GT" or (target, token) not in predictions_by_id:
+                    continue
+                box = predictions_by_id[target, token]
+                context = keyframe_context(keys, box.timestamp)
+                near = context.nearest_keyframe
+                template = indexes[near.frame_id].local_xy(near, config.fit.template_margin_m,
+                                                           config.fit.ground_clearance_m)
+                scene = indexes[token].local_xy(box, config.fit.search_margin_m, config.fit.ground_clearance_m)
+                fit = fit_template(template, scene, config.fit)
+                mismatch, angle = motion_disagreement(keys, box)
+                points = indexes[token].count(box)
+                signals = BoxSignals(points, indexes[near.frame_id].count(near), context.nearest_keyframe_s,
+                                     context.speed_mps, context.yaw_rate_deg_s, fit.shift_m if fit else None,
+                                     fit.dyaw_deg if fit else None, mismatch, angle)
+                level, reasons = assess_signals(box.category, signals, config)
+                frame.setdefault("confidence", {})[method] = dict(
+                    level=level, reasons=list(reasons), lidar_points=str(points),
+                    fit_shift_m=signals.fit_shift_m, motion_disagreement_m=mismatch,
+                    center_shift_m=str(round(center_error_m(box, near), 3)),
+                    yaw_shift_deg=str(round(yaw_error_deg(box.yaw, near.yaw), 2)))
+        meta["confidence_algorithm"] = "T15 v2 (f422f39)"
     payload = json.dumps(dict(meta=meta, target=target, frames=frames), allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "demo/bev.html").read_text(encoding="utf-8")
     output = output if output is not None else run / "bev.html"

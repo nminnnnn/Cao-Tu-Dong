@@ -16,6 +16,8 @@ Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gá
 
 ## Giá trị sản phẩm
 
+Trên nhánh thử nghiệm này, tải một ZIP trong `bev/test-t15-v2/`, giải nén và mở `bev.html` trong trình duyệt. Chọn C ở mục cảnh báo để xem kết quả PCHIP + mẫu LiDAR với T15 v2. Mỗi ZIP chứa viewer và dữ liệu của một scene, chạy được ngoại tuyến. File `review.csv` cùng thư mục đối chiếu cảnh báo vàng/đỏ với hai ngưỡng đánh giá GT trên các frame nội suy. ZIP dùng để import annotation vào CVAT nằm riêng ở `results/openscene-pchip-template/<scene>/cvat/C/pred_c.zip`.
+
 Trong phiên bản hiện tại, phương pháp C nội suy tâm XY bằng PCHIP theo timestamp trong hệ global. Nó dùng điểm LiDAR trong hai box keyframe liền kề làm mẫu và dịch tâm trong mặt phẳng ngang để khớp với lần quét hiện tại (bước 0,2 m, tối đa ±3 m theo mỗi trục của xe). Z vẫn nội suy tuyến tính, yaw theo cung ngắn nhất, kích thước theo keyframe đầu. Khi manifest chỉ có pose và timestamp, C trả về box PCHIP; khi manifest khai báo file LiDAR, các file đó phải đọc được. Truyền `--data` cho `scripts/run_propagation.py` để chỉ thư mục gốc của các lần quét. GT trung gian chỉ dùng để đánh giá.
 
 Các số liệu lịch sử của C trước thay đổi này dùng nội suy tuyến tính. Các run mới ghi biến thể C vào `meta.json`. Viewer dựng từ run mới tính lại T15 cho box C. Trên máy demo, BEV chính ở `bev/<clip>/bev.html`, bộ xuất mới ở `results/openscene-pchip-template/<clip>/`, và các bản đối chiếu ở `bev/comparison/`.
