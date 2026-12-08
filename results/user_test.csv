@@ -1,0 +1,9 @@
+test_id,record_status,measurement_status,participant_id,task_id,condition,order_index,repetition,scene_id,object_id,frame_start,frame_end,keyframe_count,start_timestamp,end_timestamp,duration_s,drawn_frames,edited_frames,accepted_auto_frames,rejected_auto_frames,correction_actions,evidence_path,quality_check_ref,label_class,notes
+T16-ego-stationary-manual,planned,blocked,,T16,manual,,,ego-stationary,c9d09ed9289659c3,0,40,6,,,,,,,,,,,,
+T16-ego-stationary-tool,planned,blocked,,T16,tool,,,ego-stationary,c9d09ed9289659c3,0,40,6,,,,,,,,,,,,
+T16-ego-turn-manual,planned,blocked,,T16,manual,,,ego-turn,284e02c314dc5d3b,0,40,6,,,,,,,,,,,,
+T16-ego-turn-tool,planned,blocked,,T16,tool,,,ego-turn,284e02c314dc5d3b,0,40,6,,,,,,,,,,,,
+T16-moving-vehicle-manual,planned,blocked,,T16,manual,,,moving-vehicle,d5338ab6d5255f2a,0,40,6,,,,,,,,,,,,
+T16-moving-vehicle-tool,planned,blocked,,T16,tool,,,moving-vehicle,d5338ab6d5255f2a,0,40,6,,,,,,,,,,,,
+T16-near-stationary-vehicle-manual,planned,blocked,,T16,manual,,,near-stationary-vehicle,b3ac1610e15b54fa,0,40,6,,,,,,,,,,,,
+T16-near-stationary-vehicle-tool,planned,blocked,,T16,tool,,,near-stationary-vehicle,b3ac1610e15b54fa,0,40,6,,,,,,,,,,,,
