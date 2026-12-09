@@ -1,5 +1,5 @@
 record_id,record_status,measurement_status,participant_id,task_id,scene_id,object_id,frame_start,frame_end,keyframe_count,start_timestamp,end_timestamp,duration_s,drawn_frames,edited_frames,evidence_path,label_class,notes
-T06-ego-stationary,planned,blocked,,T06,ego-stationary,c9d09ed9289659c3,0,40,6,,,,,,,,
+T06-ego-stationary,measured,measured,p-02,T06,ego-stationary,c9d09ed9289659c3,0,40,0,21:05:00,21:33:00,1680,41,0,evidence/t06-ego-stationary-p02/timing-log.md,measured,"manual blank task in CVAT; self-timed by participant, no independent observer or screen recording; frame-0 position and size from GT used to locate target; no interruptions"
 T06-ego-turn,planned,blocked,,T06,ego-turn,284e02c314dc5d3b,0,40,6,,,,,,,,
 T06-moving-vehicle,planned,blocked,,T06,moving-vehicle,d5338ab6d5255f2a,0,40,6,,,,,,,,
 T06-near-stationary-vehicle,planned,blocked,,T06,near-stationary-vehicle,b3ac1610e15b54fa,0,40,6,,,,,,,,
