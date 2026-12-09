@@ -1,8 +1,40 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 let status, job, session, frame, index = 0, frameRequest = 0, playing = null, busy = false, poll = null;
+let boxDirty = false, boxDraft = null;
 let csrf = '', openAfterApply = false, frozenApply = null, toastTimer;
 const params = new URLSearchParams(location.search);
+const rememberedFields = ['job-url', 'manifest', 'mapping', 'data-root', 'track'];
+let savedTrack = '';
+function settingsCookieName() {
+  return 'egoprop_paths_' + encodeURIComponent(status.cvat_origin);
+}
+function rememberSettings() {
+  if (!status) return;
+  const values = Object.fromEntries(rememberedFields.map(id => [id, $('#' + id).value]));
+  const encoded = encodeURIComponent(JSON.stringify(values));
+  if (encoded.length > 3500) {
+    notify('Đường dẫn quá dài để lưu trong cookie.', true);
+    return;
+  }
+  document.cookie = settingsCookieName() + '=' + encoded + '; Max-Age=86400; Path=/; SameSite=Strict';
+}
+function restoreSettings() {
+  const name = settingsCookieName() + '=';
+  const cookie = document.cookie.split('; ').find(value => value.startsWith(name));
+  if (!cookie) return;
+  try {
+    const values = JSON.parse(decodeURIComponent(cookie.slice(name.length)));
+    for (const id of rememberedFields) {
+      if (id === 'track') savedTrack = values[id] || '';
+      else if (typeof values[id] === 'string') $('#' + id).value = values[id];
+    }
+  } catch { /* An expired or malformed cookie leaves the form available for input. */ }
+}
+for (const id of rememberedFields) {
+  $('#' + id).addEventListener('change', rememberSettings);
+  if (id !== 'track') $('#' + id).addEventListener('input', rememberSettings);
+}
 const view = {scale: 7, x: 0, y: 0, centered: false};
 const reasons = {
   ghost_suspect: 'Rất ít điểm LiDAR trong box; kiểm tra che khuất hoặc xe đã ra khỏi vùng nhìn.',
@@ -33,12 +65,17 @@ async function action(fn) {
 function updateButtons() {
   const running = session?.run?.status === 'running';
   const ready = !!session && !busy && !running;
-  for (const id of ['reload', 'previous', 'next', 'play', 'next-warning', 'timeline']) $(`#${id}`).disabled = !ready;
-  $('#generate').disabled = !ready;
-  $('#apply').disabled = !ready || !session?.revision || !status?.allow_write;
-  $('#open-cvat').disabled = !ready || !session?.revision || !status?.allow_write;
+  for (const id of ['reload', 'previous', 'next', 'play', 'next-warning', 'timeline']) $(`#${id}`).disabled = !ready || boxDirty;
+  $('#generate').disabled = !ready || boxDirty;
+  $('#apply').disabled = !ready || boxDirty || !session?.revision || !status?.allow_write;
+  $('#open-cvat').disabled = !ready || boxDirty || !session?.revision || !status?.allow_write;
   $('#confirm-apply').disabled = busy;
-  for (const button of document.querySelectorAll('#connect-form button,#job-form button,#scene-form button,#verify-form button')) button.disabled = busy || running;
+  for (const button of document.querySelectorAll('#connect-form button,#job-form button,#scene-form button,#verify-form button')) button.disabled = busy || running || boxDirty;
+  const editing = !!frame?.editable_points && !busy && !running;
+  $('#edit-mode').disabled = !editing;
+  for (const input of document.querySelectorAll('.box-edit-fields input')) input.disabled = !editing || !$('#edit-mode').checked;
+  $('#save-box').disabled = !editing || !boxDirty;
+  $('#cancel-box').disabled = !editing || !boxDirty;
   if (session) {
     $('#open-cvat').textContent = session.applied === session.revision && session.applied ? 'Mở frame trong CVAT' : 'Áp dụng & mở frame này';
   }
@@ -79,11 +116,14 @@ function renderSession() {
 }
 async function showFrame(nextIndex) {
   if (!session) return;
+  if (boxDirty && !confirm('Bỏ chỉnh sửa box đang nhập để chuyển frame?')) return;
+  boxDirty = false;
   index = Math.max(0, Math.min(session.mapping.length - 1, Number(nextIndex)));
   const requestedId = currentId(), request = ++frameRequest;
   const result = await api(`/api/frame?session=${session.id}&frame_id=${encodeURIComponent(requestedId)}`);
   if (request !== frameRequest || currentId() !== requestedId) return;
   frame = result;
+  fillBoxEditor();
   session.frame_id = requestedId;
   $('#empty-view').hidden = true;
   $('#viewer-file').textContent = frame.frame.file;
@@ -115,6 +155,7 @@ async function loadJob() {
     const option = document.createElement('option'); option.value = track.id;
     option.textContent = `#${track.id} · ${track.label} · frame ${track.first_frame}`; $('#track').append(option);
   }
+  if ([...$('#track').options].some(option => option.value === savedTrack)) $('#track').value = savedTrack;
   trackPreview(); updateButtons();
   if (!job.tracks.length) notify('Job chưa có track cuboid. Vẽ cùng một xe ở ít nhất hai frame rồi Save.', true);
 }
@@ -137,6 +178,11 @@ async function resume(id) {
     if (incoming >= 0) index = incoming;
     else notify('Frame trong URL không có trong mapping; giữ vị trí review đã nhớ.', true);
   }
+  if (job && Number(job.job) === Number(session.job)) $('#track').value = String(session.track);
+  $('#manifest').value = session.manifest;
+  $('#mapping').value = session.mapping_path;
+  $('#data-root').value = session.data_root;
+  rememberSettings();
   view.centered = false; renderSession(); await showFrame(index);
   if (session.run?.status === 'running') pollRun();
 }
@@ -159,10 +205,11 @@ async function pollRun() {
 }
 function askApply(openFrame = false) {
   stopPlay();
+  if (boxDirty) { notify('Lưu hoặc hủy chỉnh sửa đang nhập trước khi áp dụng.', true); return; }
   if (!session?.revision) return;
   openAfterApply = openFrame;
   frozenApply = {session: session.id, revision: session.revision, frame_id: currentId()};
-  $('#apply-preview').textContent = `${session.origin}\nTask ${session.task} / Job ${session.job} / Track ${session.track}\n${session.keyframes.length} box thủ công được giữ\n${session.predictions} prediction\nPhiên ${session.revision.slice(0, 8)}`;
+  $('#apply-preview').textContent = `${session.origin}\nTask ${session.task} / Job ${session.job} / Track ${session.track}\n${session.keyframes.length} box thủ công · bản chỉnh BEV được ghi khi áp dụng\n${session.predictions} prediction\nPhiên ${session.revision.slice(0, 8)}`;
   $('#apply-note').textContent = openFrame ? `Sau khi xác minh, mở frame ${session.mapping[index].cvat_frame} · ${session.mapping[index].file}` : 'Lần ghi này chỉ cập nhật track đang chọn.';
   $('#apply-dialog').showModal();
 }
@@ -181,7 +228,7 @@ $('#connect-form').addEventListener('submit', event => {event.preventDefault(); 
   if ($('#job-url').value) await loadJob();
 });});
 $('#job-form').addEventListener('submit', event => {event.preventDefault(); action(loadJob);});
-$('#track').addEventListener('change', trackPreview);
+$('#track').addEventListener('change', () => { savedTrack = $('#track').value; trackPreview(); });
 $('#scene-form').addEventListener('submit', event => {event.preventDefault(); action(async () => {
   if (!job) throw new Error('Đọc job CVAT trước khi mở scene.');
   stopPlay();
@@ -239,6 +286,46 @@ $('#play').addEventListener('click', () => {
     finally { loading = false; }
   }, 350);
 });
+const boxInputs = [...document.querySelectorAll('.box-edit-fields input')];
+function fillBoxEditor() {
+  boxDraft = frame?.editable_points?.slice() || null;
+  boxDirty = false;
+  boxInputs.forEach((input, i) => {
+    input.value = boxDraft ? String(i >= 3 && i <= 5 ? boxDraft[i] * 180 / Math.PI : boxDraft[i]) : '';
+  });
+  $('#box-edit-status').textContent = boxDraft ? 'Lưu vào phiên, sau đó bấm Áp dụng vào CVAT để ghi.' : 'Frame chưa có box. Sinh box trước khi chỉnh.';
+  updateButtons();
+}
+function previewBox() {
+  if (!boxDraft) return;
+  const [x,y,z,rx,ry,rz,l,w] = boxDraft;
+  frame.footprint = [[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b]) => {
+    const u=a*l/2, v=b*w/2;
+    const tx=Math.cos(ry)*Math.cos(rz)*u-Math.cos(ry)*Math.sin(rz)*v;
+    const ty=(Math.cos(rx)*Math.sin(rz)+Math.sin(rx)*Math.sin(ry)*Math.cos(rz))*u+
+      (Math.cos(rx)*Math.cos(rz)-Math.sin(rx)*Math.sin(ry)*Math.sin(rz))*v;
+    return [x+tx,y+ty];
+  });
+  boxDirty = true; updateButtons(); draw();
+}
+boxInputs.forEach((input, i) => input.addEventListener('input', () => {
+  if (!boxDraft || boxInputs.some(n => !n.validity.valid || !Number.isFinite(n.valueAsNumber))) return;
+  boxDraft = boxInputs.map((n,j) => j >= 3 && j <= 5 ? n.valueAsNumber*Math.PI/180 : n.valueAsNumber);
+  previewBox();
+}));
+$('#edit-mode').addEventListener('change', updateButtons);
+$('#cancel-box').addEventListener('click', () => {
+  boxDirty = false; action(() => showFrame(index));
+});
+$('#box-edit-form').addEventListener('submit', event => {
+  event.preventDefault();
+  action(async () => {
+    session = await api('/api/edit-box', {session:session.id,frame_id:currentId(),points:boxDraft,revision:session.revision});
+    boxDirty = false; renderSession(); await showFrame(index);
+    notify('Đã lưu box vào phiên. Bấm Áp dụng vào CVAT để ghi.');
+  });
+});
+addEventListener('beforeunload', event => {if (boxDirty) {event.preventDefault(); event.returnValue='';}});
 const canvas = $('#bev'), ctx = canvas.getContext('2d');
 function fitView() {
   if (frame?.footprint) {
@@ -285,9 +372,30 @@ $('#fit').addEventListener('click', fitView);
 $('#show-points').addEventListener('change', draw); $('#show-box').addEventListener('change', draw);
 canvas.addEventListener('wheel', event => {event.preventDefault(); zoom(event.deltaY < 0 ? 1.12 : 1 / 1.12);}, {passive: false});
 let drag = null;
-canvas.addEventListener('pointerdown', event => {drag = [event.clientX, event.clientY]; canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener('pointerdown', event => {
+  if (busy || session?.run?.status === 'running') return;
+  stopPlay();
+  const rect = canvas.getBoundingClientRect();
+  const x = view.x + (event.clientX - rect.left - canvas.clientWidth/2)/view.scale;
+  const y = view.y - (event.clientY - rect.top - canvas.clientHeight/2)/view.scale;
+  let inside = false;
+  const points = frame?.footprint || [];
+  for (let i=0,j=points.length-1;i<points.length;j=i++) {
+    if ((points[i][1]>y)!==(points[j][1]>y) &&
+        x<(points[j][0]-points[i][0])*(y-points[i][1])/(points[j][1]-points[i][1])+points[i][0]) inside=!inside;
+  }
+  drag = [event.clientX,event.clientY,$('#edit-mode').checked && boxDraft && inside];
+  canvas.setPointerCapture(event.pointerId);
+});
 canvas.addEventListener('pointermove', event => {
-  if (!drag) return; view.x -= (event.clientX - drag[0]) / view.scale; view.y += (event.clientY - drag[1]) / view.scale;
+  if (!drag) return;
+  if (drag[2]) {
+    boxDraft[0] += (event.clientX-drag[0])/view.scale;
+    boxDraft[1] -= (event.clientY-drag[1])/view.scale;
+    boxInputs[0].value=boxDraft[0]; boxInputs[1].value=boxDraft[1];
+    drag=[event.clientX,event.clientY,true]; previewBox(); return;
+  }
+  view.x -= (event.clientX - drag[0]) / view.scale; view.y += (event.clientY - drag[1]) / view.scale;
   drag = [event.clientX, event.clientY]; draw();
 });
 canvas.addEventListener('pointerup', () => {drag = null;}); canvas.addEventListener('pointercancel', () => {drag = null;});
@@ -295,6 +403,7 @@ new ResizeObserver(draw).observe(canvas.parentElement);
 async function init() {
   try {
     status = await api('/api/status'); csrf = status.csrf;
+    restoreSettings();
     $('#auth-scheme').value = status.auth_scheme;
     $('#service-address').textContent = `v${status.version} · ${status.cvat_origin}`;
     $('#write-mode').textContent = status.allow_write ? 'Cho phép ghi có xác nhận' : 'Chỉ đọc';
@@ -311,6 +420,8 @@ async function init() {
       if (status.authenticated) await loadJob();
       status.sessions = status.sessions.filter(s => Number(s.task) === parsed.task && Number(s.job) === parsed.job);
     }
+    if (!job && $('#job-url').value && status.authenticated) await loadJob();
+    if (job) status.sessions = status.sessions.filter(s => Number(s.task) === Number(job.task) && Number(s.job) === Number(job.job));
     for (const prior of status.sessions) {
       const button = document.createElement('button');
       button.textContent = `Tiếp tục job ${prior.job} · track ${prior.track} · ${prior.name}`;

@@ -120,8 +120,8 @@ class Scene:
 
 def shape_to_global(shape: dict, frame: FrameContext, track: dict, category: str) -> Cuboid:
     points = shape["points"]
-    if shape["type"] != "cuboid" or len(points) != 9 or not np.isfinite(points).all():
-        raise ValueError(f"Frame {shape['frame']}: cần cuboid CVAT 3D với 9 giá trị hữu hạn")
+    if shape["type"] != "cuboid" or len(points) not in {9, 16} or not np.isfinite(points).all():
+        raise ValueError(f"Frame {shape['frame']}: cần cuboid CVAT 3D với 9 hoặc 16 giá trị hữu hạn")
     center, rotation = reframe_box(np.array(points[:3]),
         Quaternion(matrix=Rotation.from_euler("XYZ", points[3:6]).as_matrix()), frame.global_from_lidar)
     box = Cuboid(str(track["id"]), frame.frame_id, *map(float, center), *map(float, points[6:9]),
@@ -137,4 +137,5 @@ def global_to_shape(box: Cuboid, frame: FrameContext, number: int, template: dic
                 occluded=template.get("occluded", False), z_order=template.get("z_order", 0),
                 rotation=0, attributes=template.get("attributes", []),
                 points=[*center.tolist(), *Rotation.from_matrix(rotation.rotation_matrix).as_euler("XYZ").tolist(),
-                        box.dimension_length, box.dimension_width, box.dimension_height])
+                        box.dimension_length, box.dimension_width, box.dimension_height,
+                        *template.get("points", [])[9:]])

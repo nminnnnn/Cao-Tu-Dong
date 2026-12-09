@@ -6,3 +6,5 @@
 
 /* Readable task controls and spacing on compact sidebars. */
 .sidebar form>.button{margin-top:12px}.keyframe-list{max-height:190px;margin-bottom:12px}.sidebar p,.sidebar input,.sidebar select,.sidebar label,.inspector dl,.inspector p,.reason-list,.keyframe-list label,.review-status{font-size:.875rem}
+
+.box-edit-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.box-edit-fields input{width:100%;min-width:0;box-sizing:border-box}.box-edit-fields label{min-width:0}#bev{touch-action:none}

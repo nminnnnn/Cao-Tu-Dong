@@ -136,7 +136,8 @@ class ReviewService:
     def summary(self, session: dict) -> dict:
         return {k: copy.deepcopy(session[k]) for k in (
             "id", "origin", "task", "job", "track", "name", "mapping", "selected", "revision",
-            "applied", "frame_id", "confidence", "protected", "read_at", "frame_link_verified")
+            "applied", "frame_id", "confidence", "protected", "read_at", "frame_link_verified",
+            "manifest", "mapping_path", "data_root")
         } | dict(keyframes=list(session["manual"]), predictions=len(session["predictions"]),
                  allow_write=self.allow_write, run=copy.deepcopy(self.runs.get(session["id"])))
 
@@ -201,6 +202,41 @@ class ReviewService:
         Thread(target=work, daemon=True).start()
         return run.copy()
 
+    def edit_box(self, session_id: str, frame_id: str, points: list, revision: str | None) -> dict:
+        with self.lock:
+            session = self.session(session_id)
+            if session.get("pending") or self.runs.get(session_id, {}).get("status") == "running":
+                raise ValueError("Chờ thao tác đang chạy hoàn tất trước khi sửa box")
+            if revision != session["revision"]:
+                raise ValueError("Phiên đã thay đổi; tải lại frame trước khi lưu")
+            if (not isinstance(points, list) or len(points) != 9
+                    or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in points)
+                    or not np.isfinite(points).all()):
+                raise ValueError("Nhập đủ 9 thông số box")
+            scene = self.revalidate(session)
+            mapping = next((m for m in scene.mapping if m["frame_id"] == frame_id), None)
+            if mapping is None:
+                raise ValueError("Frame không thuộc phiên")
+            raw = session["manual"].get(frame_id) or session["predictions"].get(frame_id)
+            if not raw:
+                raise ValueError("Frame chưa có box để chỉnh")
+            template = next((s for s in session["snapshot"]["shapes"] if s["frame"] == mapping["cvat_frame"]),
+                            session["snapshot"]["shapes"][0])
+            shape = copy.deepcopy(template)
+            shape.update(frame=mapping["cvat_frame"], outside=False,
+                         points=points + template["points"][9:])
+            shape.pop("id", None)
+            box = shape_to_global(shape, scene.context(frame_id), session["snapshot"], raw["category"])
+            session.setdefault("bev_edits", {})[frame_id] = shape
+            session["manual"][frame_id] = asdict(box)
+            session["predictions"].pop(frame_id, None)
+            session["confidence"].clear()
+            if frame_id not in session["protected"]:
+                session["protected"].append(frame_id)
+            session.update(revision=uuid.uuid4().hex, applied=None)
+            self.save(session)
+            return self.summary(session)
+
     def frame(self, session_id: str, frame_id: str) -> dict:
         with self.lock:
             session = self.session(session_id)
@@ -219,10 +255,19 @@ class ReviewService:
                 box = Cuboid.from_dict(raw_box)
                 corners = np.column_stack((bev_corners(box), np.full(4, box.center_z), np.ones(4)))
                 footprint = (corners @ np.linalg.inv(context.global_from_lidar).T)[:, :2].tolist()
+            local_shape = None
+            if raw_box:
+                local_shape = session.get("bev_edits", {}).get(frame_id)
+                if local_shape is None and manual:
+                    local_shape = next((s for s in session["snapshot"]["shapes"] if s["frame"] ==
+                                        next(m["cvat_frame"] for m in scene.mapping if m["frame_id"] == frame_id)), None)
+                if local_shape is None:
+                    local_shape = global_to_shape(Cuboid.from_dict(raw_box), context, 0, session["snapshot"]["shapes"][0])
             session["frame_id"] = frame_id
             self.save(session)
             return dict(frame=next(m for m in scene.mapping if m["frame_id"] == frame_id),
                         points=points.round(3).tolist(), point_count=len(cloud), footprint=footprint,
+                        editable_points=local_shape["points"][:9] if local_shape else None,
                         box=raw_box, source="manual" if manual else "prediction" if predicted else "unlabeled",
                         confidence=session["confidence"].get(frame_id))
 
@@ -267,6 +312,8 @@ class ReviewService:
                 template = max((s for s in current["shapes"] if s["frame"] <= number),
                                key=lambda s: s["frame"], default=current["shapes"][0])
                 shapes[number] = global_to_shape(Cuboid.from_dict(session["predictions"][frame_id]), context, number, template)
+            for edited in session.get("bev_edits", {}).values():
+                shapes[edited["frame"]] = copy.deepcopy(edited)
             target["shapes"] = sorted(shapes.values(), key=lambda s: s["frame"])
             session["pending"] = target
             self.save(session)  # Recover after timeout or process restart by reading CVAT first.
@@ -298,6 +345,7 @@ class ReviewService:
             for mapping in changed:
                 fid, number = mapping["frame_id"], mapping["cvat_frame"]
                 shape = now.get(number)
+                session.get("bev_edits", {}).pop(fid, None)
                 session["predictions"].pop(fid, None)
                 session["confidence"].pop(fid, None)
                 if shape is None:

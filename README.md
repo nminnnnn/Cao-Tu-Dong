@@ -4,17 +4,43 @@
 
 Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
 
-## Website và extension local
+## Hướng dẫn sử dụng website và extension
 
-Chạy website, workspace BEV và API local theo `logic-web-exten`:
+### 1. Khởi động EgoProp
+
+Chuẩn bị một job CVAT 3D có một track xe với ít nhất hai cuboid đã lưu ở hai frame khác nhau. Từ thư mục gốc của repo, chạy các lệnh sau trong PowerShell. Nếu đã cài môi trường Python, chỉ cần chạy lệnh cuối.
 
 ```powershell
-.venv/Scripts/python.exe scripts/serve_egoprop.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/serve_egoprop.py --cvat http://localhost:8080 --allow-write
 ```
 
-Mở **http://127.0.0.1:8000**. Cài Chrome/Edge extension bằng **Load unpacked** thư mục [`extension/`](extension). Mặc định dịch vụ chỉ đọc; dùng `--allow-write` sau khi kiểm tra trên job CVAT thử để bật ghi một track có xác nhận và readback. Hỗ trợ Bearer API access token và Token đăng nhập cũ, giữ credential trong bộ nhớ local.
+Thay địa chỉ CVAT bằng địa chỉ máy chủ chứa job. Cờ `--allow-write` cho phép ghi bản chỉnh sau khi bạn xác nhận. Bỏ cờ này nếu chỉ muốn xem và thử chỉnh trong phiên local.
 
-Hướng dẫn scene/mapping, API, đóng gói và kiểm thử: [`web/README.md`](web/README.md). Kết quả và giới hạn nghiệm thu: [`handoffs/WEB-EXT.md`](handoffs/WEB-EXT.md).
+### 2. Mở job và liên kết dữ liệu
+
+1. Mở **http://127.0.0.1:8000**, bấm **Start**, dán link job rồi mở workspace.
+2. Nếu dùng extension, vào `chrome://extensions` hoặc `edge://extensions`, bật **Developer mode**, chọn **Load unpacked** và mở thư mục [extension](extension). Trong **Options**, đặt địa chỉ CVAT và dịch vụ EgoProp giống bước trên. Tại tab job CVAT, bấm biểu tượng EgoProp để mở workspace ở frame đang xem.
+3. Trong workspace, chọn **Bearer** cho API access token hoặc **Token** cho token đăng nhập cũ. Bấm **Kết nối tài khoản**, sau đó **Đọc job & danh sách track** và chọn track cuboid.
+4. Trong **Scene & track**, nhập đường dẫn tương đối với thư mục gốc của repo. Nếu đang dùng bộ OpenScene **moving-vehicle** trên máy demo, điền theo bảng dưới đây rồi bấm **Kiểm tra & mở scene**.
+
+| Ô nhập | Giá trị cho moving-vehicle |
+|---|---|
+| Manifest | `results/openscene/moving-vehicle/manifest.json` |
+| Bảng ánh xạ frame | `results/openscene-pchip-template/moving-vehicle/cvat/C/frames.csv` |
+| Thư mục gốc LiDAR | `data/openscene` |
+
+Bản clone mới cần chuẩn bị dữ liệu LiDAR và kết quả xuất cho scene. Với job khác, dùng manifest và CSV tương ứng. Tên PCD trong CSV phải khớp với metadata của job. Khi mở thành công, BEV hiện đám mây điểm và timeline.
+
+### 3. Sinh box, chỉnh trên BEV và ghi về CVAT
+
+1. Xác nhận các keyframe vẽ tay rồi bấm **Sinh box · Phương pháp C**. Chọn một frame trên timeline để duyệt đề xuất.
+2. Bật **Bật chỉnh box**, kéo box để dịch chuyển theo XY hoặc nhập vị trí, góc quay và kích thước. Bấm **Lưu chỉnh sửa vào phiên** để giữ bản chỉnh khi chuyển frame hoặc F5.
+3. Bấm **Áp dụng vào CVAT**, kiểm tra đúng task, job và track rồi bấm **Xác nhận áp dụng**. Chờ thông báo đã đọc lại xác minh, sau đó tải lại tab CVAT và đối chiếu box ở frame vừa sửa. Nếu tab CVAT đang có thay đổi chưa lưu, hãy Save ở CVAT trước khi áp dụng.
+4. Khi sửa trực tiếp trong CVAT, bấm **Save**, quay về EgoProp rồi chọn **Tải lại frame** để nhận thay đổi.
+
+Trình duyệt ghi nhớ token bằng cookie HttpOnly trong một ngày và lưu link job cùng các đường dẫn trong cookie để dùng lại khi F5. Mở lại bằng cùng trình duyệt và địa chỉ dịch vụ. Xem thêm [hướng dẫn dữ liệu, đóng gói và kiểm thử](web/README.md).
 
 **Thành viên**
 

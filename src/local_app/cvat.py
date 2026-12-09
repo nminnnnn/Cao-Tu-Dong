@@ -44,9 +44,9 @@ class CvatClient:
         parsed = urlsplit(path)
         if parsed.scheme or parsed.netloc or not parsed.path.startswith("/api/"):
             raise ValueError("Chỉ cho phép endpoint API của CVAT đã cấu hình")
-        # CVAT OpenAPI uses trailing slashes. Avoid redirects while carrying a token.
-        path = urlunsplit(("", "", parsed.path.rstrip("/") + "/", parsed.query, ""))
-        headers = {"Accept": "application/json"}
+        # CVAT uses slashless API routes. Keep query parameters for annotation updates.
+        path = urlunsplit(("", "", parsed.path.rstrip("/"), parsed.query, ""))
+        headers = {"Accept": "application/vnd.cvat+json, application/json, */*;q=0.8"}
         if self.token:
             headers["Authorization"] = f"{self.auth_scheme} {self.token}"
         body = None if data is None else json.dumps(data, allow_nan=False).encode()
@@ -58,6 +58,8 @@ class CvatClient:
                 return json.load(response)
         except HTTPError as exc:
             # Never echo remote bodies: they can contain account details or tokens.
+            if exc.code == 404:
+                raise ValueError(f"CVAT HTTP 404 tại {parsed.path}: kiểm tra địa chỉ CVAT, endpoint và ID job") from None
             raise ValueError(f"CVAT HTTP {exc.code}: kiểm tra token, quyền và phiên bản API") from None
         except (URLError, TimeoutError, OSError):
             raise ValueError("Không kết nối được CVAT; kiểm tra dịch vụ và cổng cấu hình") from None
