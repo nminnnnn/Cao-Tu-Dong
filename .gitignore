@@ -13,3 +13,9 @@ __pycache__/
 .pytest_cache/
 evidence/
 /logic-web-exten
+
+/bev/ego-turn/bev.html
+/bev/ego-stationary/bev.html
+
+/bev/test-t15-v2/ego-turn/bev.html
+/bev/test-t15-v2/ego-stationary/bev.html

@@ -138,7 +138,7 @@ class ReviewService:
             "id", "origin", "task", "job", "track", "name", "mapping", "selected", "revision",
             "applied", "frame_id", "confidence", "protected", "read_at", "frame_link_verified",
             "manifest", "mapping_path", "data_root")
-        } | dict(keyframes=list(session["manual"]), predictions=len(session["predictions"]),
+        } | dict(keyframes=list(session["manual"]), predictions=len(session["predictions"]), proposal_ids=list(session["predictions"]),
                  allow_write=self.allow_write, run=copy.deepcopy(self.runs.get(session["id"])))
 
     def generate(self, session_id: str, selected: list[str]) -> dict:

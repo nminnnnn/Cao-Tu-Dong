@@ -105,3 +105,9 @@ Tài liệu đối chiếu: [CVAT Jobs API](https://docs.cvat.ai/docs/api_sdk/sd
 ## Chỉnh box trên BEV
 
 Bật chỉnh box để kéo theo XY hoặc nhập vị trí LiDAR, góc quay (độ), dài/rộng/cao (mét). Bấm Lưu chỉnh sửa vào phiên, sau đó Áp dụng vào CVAT và xác nhận để ghi. Bản chỉnh được lưu theo phiên và được bảo vệ trong lần sinh tiếp theo. Confidence cần sinh lại sau chỉnh sửa. Dịch vụ cần --allow-write khi áp dụng.
+
+## Duyệt proposal trong workspace
+
+Mở **Cấu hình** để kết nối và chọn scene. Timeline nằm dưới BEV. Chọn **Fit box** để căn vừa đối tượng hoặc **Follow** để giữ tâm box khi chuyển frame. Inspector có hàng đợi theo thứ tự, theo mức cảnh báo và danh sách cần sửa. Quyết định duyệt lưu trong tab theo phiên và revision. Bấm **Áp dụng vào CVAT** riêng khi muốn ghi.
+
+Khi focus ở BEV, dùng ← / → để chuyển frame, Space để phát/dừng, F để căn box, K để chọn hoặc bỏ keyframe hợp lệ, W tới cảnh báo, Enter để duyệt và tiếp, Ctrl+Z để hoàn tác quyết định trong lượt làm việc. Nút **?** mở trợ giúp.

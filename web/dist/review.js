@@ -1,6 +1,7 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 let status, job, session, frame, index = 0, frameRequest = 0, playing = null, busy = false, poll = null;
+let loadingFrame = false;
 let boxDirty = false, boxDraft = null;
 let csrf = '', openAfterApply = false, frozenApply = null, toastTimer;
 const params = new URLSearchParams(location.search);
@@ -44,6 +45,7 @@ const reasons = {
   motion_mismatch: 'Box bất đồng với các quỹ đạo mà keyframe cho phép.'
 };
 function notify(message, error = false) {
+  if (error) { window.alert(message); return; }
   clearTimeout(toastTimer); $('#toast').textContent = message;
   $('#toast').className = `toast${error ? ' error' : ''}`;
   toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), error ? 15000 : 6500);
@@ -70,12 +72,16 @@ function updateButtons() {
   $('#apply').disabled = !ready || boxDirty || !session?.revision || !status?.allow_write;
   $('#open-cvat').disabled = !ready || boxDirty || !session?.revision || !status?.allow_write;
   $('#confirm-apply').disabled = busy;
+  if (loadingFrame) { $('#open-cvat').disabled=true; $('#apply').disabled=true; }
+  $('#apply').title = !status?.allow_write ? 'Cần bật quyền ghi trên dịch vụ local' : boxDirty ? 'Lưu bản chỉnh trước khi áp dụng' : !session?.revision ? 'Sinh đề xuất hoặc lưu chỉnh sửa trước' : 'Xem lại phạm vi ghi';
   for (const button of document.querySelectorAll('#connect-form button,#job-form button,#scene-form button,#verify-form button')) button.disabled = busy || running || boxDirty;
-  const editing = !!frame?.editable_points && !busy && !running;
+  const editing = !loadingFrame && !!frame?.editable_points && !busy && !running;
   $('#edit-mode').disabled = !editing;
   for (const input of document.querySelectorAll('.box-edit-fields input')) input.disabled = !editing || !$('#edit-mode').checked;
   $('#save-box').disabled = !editing || !boxDirty;
   $('#cancel-box').disabled = !editing || !boxDirty;
+  document.body.dataset.scene = session ? 'open' : 'empty';
+  refreshReview();
   if (session) {
     $('#open-cvat').textContent = session.applied === session.revision && session.applied ? 'Mở frame trong CVAT' : 'Áp dụng & mở frame này';
   }
@@ -120,14 +126,22 @@ async function showFrame(nextIndex) {
   boxDirty = false;
   index = Math.max(0, Math.min(session.mapping.length - 1, Number(nextIndex)));
   const requestedId = currentId(), request = ++frameRequest;
-  const result = await api(`/api/frame?session=${session.id}&frame_id=${encodeURIComponent(requestedId)}`);
+  loadingFrame = true; updateButtons();
+  let result;
+  try { result = await api(`/api/frame?session=${session.id}&frame_id=${encodeURIComponent(requestedId)}`);
+  } catch (error) {
+    if (request !== frameRequest) return;
+    if (frame) index = session.mapping.findIndex(m => m.frame_id === frame.frame.frame_id);
+    loadingFrame = false; stopPlay(); updateButtons(); throw error;
+  }
   if (request !== frameRequest || currentId() !== requestedId) return;
-  frame = result;
+  loadingFrame = false; frame = result;
   fillBoxEditor();
   session.frame_id = requestedId;
   $('#empty-view').hidden = true;
   $('#viewer-file').textContent = frame.frame.file;
   $('#timeline').value = index;
+  $('#context-title').textContent = 'Job ' + session.job + ' · Track ' + session.track + ' · Frame ' + frame.frame.cvat_frame;
   $('#frame-label').textContent = `Frame ${frame.frame.cvat_frame} · Sample ${frame.frame.sample}`;
   $('#detail-frame').textContent = `${frame.frame.cvat_frame} / ${frame.frame.sample}`;
   $('#detail-source').textContent = `${session.track} / ${frame.source === 'manual' ? 'Thủ công' : frame.source === 'prediction' ? 'Prediction C' : 'Chưa gán nhãn'}`;
@@ -141,7 +155,8 @@ async function showFrame(nextIndex) {
     const li = document.createElement('li'); li.textContent = reasons[reason] || reason; $('#reasons').append(li);
   }
   [...$('#timeline-strip').children].forEach((button, i) => {button.classList.toggle('active', i === index); button.setAttribute('aria-pressed', String(i === index));});
-  if (!view.centered) fitView();
+  if (!view.centered || $("#follow").checked) focusBox(!view.centered);
+  refreshReview();
   draw();
 }
 async function loadJob() {
@@ -156,13 +171,15 @@ async function loadJob() {
     option.textContent = `#${track.id} · ${track.label} · frame ${track.first_frame}`; $('#track').append(option);
   }
   if ([...$('#track').options].some(option => option.value === savedTrack)) $('#track').value = savedTrack;
+  if (!job.tracks.length) $('#track').add(new Option('Job chưa có track cuboid', ''));
+  $('#track').disabled = !job.tracks.length;
   trackPreview(); updateButtons();
   if (!job.tracks.length) notify('Job chưa có track cuboid. Vẽ cùng một xe ở ít nhất hai frame rồi Save.', true);
 }
 function trackPreview() {
   const track = job?.tracks.find(t => t.id === Number($('#track').value));
   $('#track-preview').replaceChildren();
-  if (!track) return;
+  if (!track) { $('#track-info').textContent = 'Trong CVAT, tạo Cuboid ở chế độ Track và lưu job.'; return; }
   $('#track-info').textContent = `#${track.id} · ${track.shapes} shape · box đầu tại frame ${track.first_frame}`;
   const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   const length = track.box[6], width = track.box[7], scale = Math.min(140 / Math.max(length, .1), 38 / Math.max(width, .1));
@@ -171,14 +188,22 @@ function trackPreview() {
 }
 async function resume(id) {
   stopPlay();
-  session = await api(`/api/session?session=${id}`);
+  const restored = await api(`/api/session?session=${id}`);
+  if (!job || Number(job.job) !== Number(restored.job) || Number(job.task) !== Number(restored.task)) {
+    $('#job-url').value = new URL('/tasks/' + restored.task + '/jobs/' + restored.job, restored.origin).href;
+    await loadJob();
+  }
+  session = restored;
   index = Math.max(0, session.mapping.findIndex(m => m.frame_id === session.frame_id));
   if (params.has('frame')) {
     const incoming = session.mapping.findIndex(m => m.cvat_frame === Number(params.get('frame')));
     if (incoming >= 0) index = incoming;
     else notify('Frame trong URL không có trong mapping; giữ vị trí review đã nhớ.', true);
   }
-  if (job && Number(job.job) === Number(session.job)) $('#track').value = String(session.track);
+  if (job?.tracks.some(t => String(t.id) === String(session.track)) && Number(job.job) === Number(session.job)) {
+    $('#track').value = String(session.track);
+    trackPreview();
+  }
   $('#manifest').value = session.manifest;
   $('#mapping').value = session.mapping_path;
   $('#data-root').value = session.data_root;
@@ -234,7 +259,7 @@ $('#scene-form').addEventListener('submit', event => {event.preventDefault(); ac
   stopPlay();
   const linked = await api('/api/link', {task: job.task, job: job.job, track: Number($('#track').value),
     manifest: $('#manifest').value, mapping: $('#mapping').value, data_root: $('#data-root').value});
-  await resume(linked.id);
+  await resume(linked.id); $('#settings').close(); canvas.focus();
   notify('Đã đối chiếu scene và CVAT. Xác nhận keyframe trước khi sinh box.');
 });});
 $('#generate').addEventListener('click', () => action(async () => {
@@ -336,17 +361,21 @@ function fitView() {
 }
 function draw() {
   const width = canvas.clientWidth, height = canvas.clientHeight, ratio = devicePixelRatio || 1;
-  canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+  if (!width || !height) return;
+  if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
+  if (canvas.height !== Math.round(height * ratio)) canvas.height = Math.round(height * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = '#10282e'; ctx.fillRect(0, 0, width, height);
   const project = p => [width / 2 + (p[0] - view.x) * view.scale, height / 2 - (p[1] - view.y) * view.scale];
   ctx.strokeStyle = '#203c43'; ctx.lineWidth = 1;
   const grid = 5;
+  if ($('#grid-layer').checked) {
   for (let x = Math.floor(view.x - width / view.scale / 2); x <= view.x + width / view.scale / 2; x++) if (x % grid === 0) {
     const [px] = project([x, 0]); ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, height); ctx.stroke();
   }
   for (let y = Math.floor(view.y - height / view.scale / 2); y <= view.y + height / view.scale / 2; y++) if (y % grid === 0) {
     const [, py] = project([0, y]); ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(width, py); ctx.stroke();
+  }
   }
   if (frame && $('#show-points').checked) {
     ctx.fillStyle = '#8babb3';
@@ -373,7 +402,7 @@ $('#show-points').addEventListener('change', draw); $('#show-box').addEventListe
 canvas.addEventListener('wheel', event => {event.preventDefault(); zoom(event.deltaY < 0 ? 1.12 : 1 / 1.12);}, {passive: false});
 let drag = null;
 canvas.addEventListener('pointerdown', event => {
-  if (busy || session?.run?.status === 'running') return;
+  if (busy || loadingFrame || session?.run?.status === 'running') return;
   stopPlay();
   const rect = canvas.getBoundingClientRect();
   const x = view.x + (event.clientX - rect.left - canvas.clientWidth/2)/view.scale;
@@ -399,7 +428,11 @@ canvas.addEventListener('pointermove', event => {
   drag = [event.clientX, event.clientY]; draw();
 });
 canvas.addEventListener('pointerup', () => {drag = null;}); canvas.addEventListener('pointercancel', () => {drag = null;});
-new ResizeObserver(draw).observe(canvas.parentElement);
+let resizeTick;
+new ResizeObserver(() => {
+  cancelAnimationFrame(resizeTick);
+  resizeTick = requestAnimationFrame(draw);
+}).observe(canvas.parentElement);
 async function init() {
   try {
     status = await api('/api/status'); csrf = status.csrf;
@@ -431,4 +464,231 @@ async function init() {
     updateButtons();
   } catch (error) { notify(error.message, true); $('#review-status').textContent = error.message; }
 }
+
+
+const settings = $('#settings');
+const inspectorToggle = $('#inspector-button');
+inspectorToggle.setAttribute('aria-expanded', String(innerWidth > 850));
+inspectorToggle.onclick = () => inspectorToggle.setAttribute('aria-expanded', String(inspectorToggle.getAttribute('aria-expanded') !== 'true'));
+function openDialog(dialog) { stopPlay(); dialog.showModal(); }
+$('#settings-button').onclick = $('#open-setup').onclick = () => openDialog(settings);
+$('#help-button').onclick = () => openDialog($('#shortcut-help'));
+document.querySelectorAll('.close-dialog').forEach(button => button.onclick = () => button.closest('dialog').close());
+$('#grid-layer').onchange = draw;
+function focusBox(rescale) {
+  if (!frame?.footprint) return;
+  const xy = frame.footprint;
+  view.x = xy.reduce((v,p) => v+p[0]/4,0);
+  view.y = xy.reduce((v,p) => v+p[1]/4,0);
+  if (rescale) {
+    const xs=xy.map(p=>p[0]), ys=xy.map(p=>p[1]);
+    view.scale=Math.min(80,Math.max(1,Math.min(canvas.clientWidth/(Math.max(...xs)-Math.min(...xs)||1),canvas.clientHeight/(Math.max(...ys)-Math.min(...ys)||1))*.32));
+  }
+  view.centered=true; draw();
+}
+$('#focus-object').onclick = $('#fit').onclick = () => focusBox(true);
+$('#follow').onchange = () => { if ($('#follow').checked) focusBox(false); };
+$('#reset-camera').onclick = () => {view.x=0; view.y=0; view.scale=8; view.centered=true; draw();};
+
+let reviewKey='', decisions={}, history=[];
+function refreshReview() {
+  const key=session ? 'egoprop.review.' + session.id + '.' + (session.revision || '') : '';
+  if (key !== reviewKey) {
+    reviewKey=key; history=[];
+    try {decisions=JSON.parse(sessionStorage.getItem(key)||'{}') || {};} catch {decisions={};}
+  }
+  const ready=session && !loadingFrame && frame?.frame.frame_id===currentId() && !boxDirty && !busy && session.run?.status!=='running';
+  const proposal=ready && frame.source==='prediction';
+  $('#review-next').disabled=$('#needs-fix').disabled=!proposal;
+  $('#undo-review').disabled=!ready || !history.length;
+  $('#queue-next').disabled=!ready || !reviewQueue().length;
+  $('#anchor-toggle').disabled=!ready || !session.keyframes.includes(currentId());
+  const count=Object.values(decisions).filter(v=>v==='ok').length;
+  $('#decision-state').textContent=loadingFrame?'Đang tải frame…':session ? count+'/'+session.predictions+' đề xuất đã duyệt · '+({ok:'Đã duyệt',fix:'Cần sửa'}[decisions[currentId()]] || (frame?.source==='prediction'?'Chưa duyệt':'Ngoài hàng đợi đề xuất')):'Mở scene để bắt đầu.';
+  updateSteps(count);
+  if (!session) return;
+  const anchors=new Set([...document.querySelectorAll('#keyframes input:checked')].map(c=>c.value));
+  const buttons=$('#timeline-strip').children;
+  session.mapping.forEach((m,i)=>{
+    const b=buttons[i]; if(!b)return;
+    const anchor=anchors.has(m.frame_id);
+    b.textContent=decisions[m.frame_id]==='ok'?'✓':decisions[m.frame_id]==='fix'?'!':anchor?'K':session.keyframes.includes(m.frame_id)?'M':['red','yellow'].includes(session.confidence[m.frame_id]?.level)?'!':'·';
+    const level = session.confidence[m.frame_id]?.level;
+    const quality = session.keyframes.includes(m.frame_id) ? 'Box thủ công' :
+      ({green:'Ưu tiên thấp', yellow:'Cần xem', red:'Ưu tiên cao'}[level] ||
+      (session.proposal_ids?.includes(m.frame_id) ? 'Chưa chấm' : 'Chưa có box'));
+    b.title = 'Frame ' + m.cvat_frame + ' · ' + quality + ' · ' + m.file;
+    b.setAttribute('aria-label', b.title+' '+b.textContent);
+  });
+}
+function reviewQueue() {
+  if (!session) return [];
+  const mode=$('#queue-mode').value;
+  const rank={red:0,yellow:1,green:2};
+  const proposals=new Set(session.proposal_ids || []);
+  const ids=session.mapping.map((m,i)=>i).filter(i=>{
+    const fid=session.mapping[i].frame_id;
+    return proposals.has(fid) && (mode==='fix'?decisions[fid]==='fix':!decisions[fid]);
+  });
+  if(mode==='priority') ids.sort((a,b)=>(rank[session.confidence[session.mapping[a].frame_id]?.level]??3)-(rank[session.confidence[session.mapping[b].frame_id]?.level]??3));
+  return ids;
+}
+function advanceQueue() {
+  stopPlay();const ids=reviewQueue();
+  if (!ids.length) return notify('Đã hết frame trong hàng đợi này.');
+  const next=$('#queue-mode').value==='priority'?ids[0]:ids.find(i=>i>index)??ids[0];
+  showFrame(next).catch(e=>notify(e.message,true));
+}
+function decide(value) {
+  if ($('#review-next').disabled) return;
+  const id=currentId();
+  history.push([id,decisions[id]]); decisions[id]=value;
+  sessionStorage.setItem(reviewKey,JSON.stringify(decisions));refreshReview();advanceQueue();
+}
+$('#review-next').onclick=()=>decide('ok');
+$('#needs-fix').onclick=()=>decide('fix');
+$('#undo-review').onclick=()=>{
+  const [id,old]=history.pop();
+  if(old)decisions[id]=old;else delete decisions[id];
+  sessionStorage.setItem(reviewKey,JSON.stringify(decisions));refreshReview();
+  showFrame(session.mapping.findIndex(m=>m.frame_id===id)).catch(e=>notify(e.message,true));
+};
+$('#anchor-toggle').onclick=()=>{
+  const box=[...document.querySelectorAll('#keyframes input')].find(c=>c.value===currentId());
+  if(box)box.click();
+};
+$('#keyframes').onchange=refreshReview;
+$('#queue-mode').onchange=refreshReview;
+$('#queue-next').onclick=advanceQueue;
+document.addEventListener('keydown',event=>{
+  if(event.isComposing || event.repeat || document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+  const key=event.key.toLowerCase();
+  if(event.altKey || ((event.ctrlKey||event.metaKey)&&key!=='z'))return;
+  if(event.target.closest('button,a') && ['enter',' '].includes(key))return;
+  if (key==='escape') {
+    if(boxDirty) $('#cancel-box').click();
+    else if(inspectorToggle.getAttribute('aria-expanded')==='true') inspectorToggle.click();
+    return;
+  }
+  if (!session && key!=='?') return;
+  if (event.shiftKey && ['arrowleft','arrowright'].includes(key) && !busy && !boxDirty) {
+    event.preventDefault(); stopPlay(); showFrame(index + (key==='arrowleft'?-5:5)).catch(e=>notify(e.message,true));return;
+  }
+  if(key==='b' && !busy && !boxDirty){
+    const previous=session.mapping.map((m,i)=>['red','yellow'].includes(session.confidence[m.frame_id]?.level)?i:-1).filter(i=>i>=0);
+    if(previous.length){stopPlay();showFrame(previous.filter(i=>i<index).pop()??previous.at(-1)).catch(e=>notify(e.message,true));}
+    return;
+  }
+  const id=(event.ctrlKey||event.metaKey)?'undo-review':{arrowleft:'previous',arrowright:'next',' ':'play',f:'focus-object',k:'anchor-toggle',enter:'review-next',w:'next-warning',n:'next-warning',e:'open-cvat',g:'grid-layer','?':'help-button'}[key];
+  if(id && !$('#'+id).disabled){event.preventDefault();$('#'+id).click();}
+});
+const inspectorTabs=[...document.querySelectorAll('.inspector-tabs [role=tab]')];
+function selectTab(active) {
+  for(const tab of inspectorTabs) {
+    const selected=tab===active;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex=selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden=!selected;
+  }
+}
+inspectorTabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(tab);
+  tab.onkeydown=event=>{
+    const direction={ArrowLeft:-1,ArrowRight:1}[event.key];
+    if (!direction) return;
+    event.preventDefault();event.stopPropagation();
+    const next=inspectorTabs[(i+direction+inspectorTabs.length)%inspectorTabs.length];
+    selectTab(next);next.focus();
+  };
+});
+$('#change-track').onclick=()=>openDialog(settings);
+$('#timeline-fold').onclick=event=>{
+  const folded=document.querySelector('.timeline-panel').classList.toggle('folded');
+  event.currentTarget.setAttribute('aria-expanded',String(!folded));
+  event.currentTarget.setAttribute('aria-label',folded?'Mở timeline':'Thu gọn timeline');
+  event.currentTarget.textContent=folded?'▸':'▾';
+};
+function setTheme(theme) {
+  document.body.dataset.theme=theme;
+  $('#theme-switch').textContent=theme==='dark'?'Sáng':'Tối';
+}
+setTheme(localStorage.getItem('egoprop.workspaceTheme')==='light'?'light':'dark');
+$('#theme-switch').onclick=()=>{
+  setTheme(document.body.dataset.theme==='dark'?'light':'dark');
+  localStorage.setItem('egoprop.workspaceTheme',document.body.dataset.theme);
+};
+const pathBrowser = $('#path-browser');
+let browseField, browseFolder, browseRequest = 0;
+async function listFolder(folder) {
+  const request = ++browseRequest;
+  $('#browse-list').replaceChildren();
+  $('#choose-folder').disabled = true;
+  $('#browse-up').disabled = true;
+  $('#browse-location').textContent = 'Đang đọc thư mục…';
+  try {
+    const result = await api('/api/browse', {field:browseField, folder});
+    if (request !== browseRequest || !pathBrowser.open) return;
+    browseFolder = result.folder;
+    $('#browse-location').textContent = browseFolder;
+    $('#choose-folder').disabled = false;
+    $('#browse-up').disabled = browseFolder === '.';
+    for (const entry of result.entries) {
+      const button = document.createElement('button');
+      button.textContent = entry.name + (entry.directory ? '/' : '');
+      const path = browseFolder === '.' ? entry.name : browseFolder + '/' + entry.name;
+      button.onclick = () => entry.directory ? listFolder(path) : choosePath(path);
+      $('#browse-list').append(button);
+    }
+    if (!result.entries.length) $('#browse-list').textContent = 'Không có mục phù hợp.';
+  } catch (error) {
+    if (request === browseRequest && pathBrowser.open) {
+      pathBrowser.close(); notify(error.message,true);
+    }
+  }
+}
+function choosePath(path) {
+  const input = document.getElementById(browseField);
+  input.value = path; input.dispatchEvent(new Event('input'));
+  pathBrowser.close(); input.focus();
+}
+document.querySelectorAll('[data-browse]').forEach(button => button.onclick = () => {
+  browseField = button.dataset.browse;
+  $('#path-title').textContent = button.textContent;
+  $('#choose-folder').hidden = browseField !== 'data-root';
+  pathBrowser.showModal(); listFolder('.');
+});
+$('#choose-folder').onclick = () => choosePath(browseFolder);
+$('#browse-up').onclick = () => listFolder(browseFolder.split('/').slice(0,-1).join('/') || '.');
+const steps = [...document.querySelectorAll('[data-step]')];
+function updateSteps(reviewed) {
+  const generated = !!session?.revision;
+  const applied = generated && session.applied === session.revision;
+  const running = session?.run?.status === 'running';
+  const remaining = (session?.predictions || 0) - reviewed;
+  const current = !session ? 1 : !generated ? 2 : remaining > 0 && !applied ? 3 : 4;
+  const blocked = busy || running || loadingFrame || boxDirty;
+  steps.forEach((button,i) => {
+    const step = i+1;
+    if (step === current) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+    button.disabled = !!blocked || (step===2 && !session) || (step===3 && !generated) ||
+      (step===4 && (!generated || !status?.allow_write || applied));
+  });
+  const hint = running ? 'Đang sinh box…' : boxDirty ? 'Lưu hoặc hủy bản chỉnh để tiếp tục.' :
+    !session ? 'Kết nối job, chọn track và mở scene.' : !generated ? 'Chọn ít nhất hai keyframe rồi bấm Sinh box.' :
+    applied ? 'Đã ghi và đọc lại xác minh từ CVAT.' : remaining > 0 ?
+    'Còn '+remaining+' đề xuất cần duyệt.' : 'Kiểm tra phạm vi trước khi xác nhận ghi.';
+  const label = $('#step-hint');
+  if (label.textContent !== hint) label.textContent = hint;
+}
+steps.forEach(button => button.onclick = () => {
+  const step = Number(button.dataset.step);
+  stopPlay();
+  if (step===1) return openDialog(settings);
+  if (step===4) return askApply();
+  inspectorToggle.setAttribute('aria-expanded','true');
+  selectTab($(step===2 ? '#tab-track' : '#tab-review'));
+  if (step===3 && frame?.source !== 'prediction' && reviewQueue().length) advanceQueue();
+  $(step===2 ? '#tab-track' : '#tab-review').focus();
+});
 init();

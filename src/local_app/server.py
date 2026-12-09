@@ -21,6 +21,24 @@ ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web" / "dist"
 
 
+def browse_scene(root: Path, folder: str, field: str) -> dict:
+    extensions = {"manifest": ".json", "mapping": ".csv", "data-root": None}
+    if field not in extensions or not isinstance(folder, str):
+        raise ValueError("Yêu cầu chọn đường dẫn không hợp lệ")
+    directory = (root / folder).resolve()
+    if not directory.is_relative_to(root) or not directory.is_dir():
+        raise ValueError("Chọn thư mục bên trong scene-root")
+    entries = []
+    for entry in directory.iterdir():
+        if entry.name.startswith(".") or entry.is_symlink() or (getattr(entry, "is_junction", lambda: False)() or not entry.resolve().is_relative_to(root)):
+            continue
+        is_dir = entry.is_dir()
+        if is_dir or (extensions[field] and entry.suffix.lower() == extensions[field] and entry.is_file()):
+            entries.append(dict(name=entry.name, directory=is_dir))
+    entries.sort(key=lambda e: (not e["directory"], e["name"].casefold()))
+    return dict(folder=directory.relative_to(root).as_posix(), entries=entries)
+
+
 def make_handler(service: ReviewService, port: int):
     csrf = secrets.token_urlsafe(32)
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -135,6 +153,8 @@ def make_handler(service: ReviewService, port: int):
                     service.client.auth_scheme = candidate.auth_scheme
                     self.credential_cookie = f"egoprop_auth={encoded}; Max-Age=86400; Path=/api; HttpOnly; SameSite=Strict"
                     self.json(dict(connected=True, username=user.get("username", "CVAT")))
+                elif path == "/api/browse":
+                    self.json(browse_scene(service.scene_root, data.get("folder", "."), data.get("field", "")))
                 elif path == "/api/job":
                     self.json(service.open_job(int(data["task"]), int(data["job"])))
                 elif path == "/api/link":
