@@ -312,7 +312,13 @@ def test_cvat_transport_canonical_paths_and_no_credential_redirect():
             pass
         def do_GET(self):
             captured.append((self.path, self.headers.get("Authorization")))
-            if "redirect" in self.path:
+            if "application/vnd.cvat+json" not in self.headers.get("Accept", ""):
+                self.send_response(406)
+                self.end_headers()
+            elif self.path.split("?")[0].endswith("/"):
+                self.send_response(404)
+                self.end_headers()
+            elif "redirect" in self.path:
                 self.send_response(302)
                 self.send_header("Location", "/credential-target/")
                 self.end_headers()
@@ -327,7 +333,11 @@ def test_cvat_transport_canonical_paths_and_no_credential_redirect():
     try:
         client = CvatClient(f"http://127.0.0.1:{server.server_port}", "memory-secret")
         client.request("/api/jobs/63/annotations?action=update")
-        assert captured[-1] == ("/api/jobs/63/annotations/?action=update", "Bearer memory-secret")
+        assert captured[-1] == ("/api/jobs/63/annotations?action=update", "Bearer memory-secret")
+        client.request("/api/users/self")
+        assert captured[-1][0] == "/api/users/self"
+        client.request("/api/users/self/")
+        assert captured[-1][0] == "/api/users/self"
         client.auth_scheme = "Token"
         client.annotations(63)
         assert captured[-1][1] == "Token memory-secret"
@@ -340,3 +350,116 @@ def test_cvat_transport_canonical_paths_and_no_credential_redirect():
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
+
+
+@pytest.mark.parametrize("tail", [[], [0, 0, 0, 0, 0, 0, 0], [1, 2, 3, 4, 5, 6, 7]])
+def test_cvat_cuboid_geometry_and_extra_values(tail):
+    from propagation.methods import FrameContext
+    frame = FrameContext("sample-0", 0.0, np.eye(4), Path("unused.pcd"))
+    shape = dict(type="cuboid", frame=0, points=[2, 3, 1, 0, 0, .2, 4, 2, 2] + tail)
+    box = shape_to_global(shape, frame, {"id": 19}, "car")
+    result = global_to_shape(box, frame, 0, shape)
+    assert np.allclose(result["points"], shape["points"])
+
+
+@pytest.mark.parametrize("points", [[0] * 8, [0] * 10, [0] * 15, [0] * 17,
+                                    [0] * 15 + [float("nan")]])
+def test_cvat_rejects_invalid_cuboid_layout(points):
+    from propagation.methods import FrameContext
+    frame = FrameContext("sample-0", 0.0, np.eye(4), Path("unused.pcd"))
+    with pytest.raises(ValueError, match="9"):
+        shape_to_global(dict(type="cuboid", frame=0, points=points), frame, {"id": 19}, "car")
+
+
+def test_credential_cookie_restores_and_expires(setup_scene, monkeypatch):
+    import base64
+    from http.cookies import SimpleCookie
+    from local_app.cvat import CvatClient
+    _, service, _ = setup_scene()
+    calls = []
+    def verify(client, path):
+        assert path == "/api/users/self"
+        calls.append(client.token)
+        return {"username": "tester"}
+    monkeypatch.setattr(CvatClient, "request", verify)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *args: None)
+    port = server.server_port
+    server.RequestHandlerClass = make_handler(service, port)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    conn = http.client.HTTPConnection("127.0.0.1", port)
+    def request(method, path, data=None, headers=None):
+        conn.request(method, path, body=data, headers=headers or {})
+        response = conn.getresponse()
+        return response.status, json.loads(response.read()), response.headers
+    try:
+        _, status, _ = request("GET", "/api/status")
+        code, _, headers = request("POST", "/api/connect",
+            json.dumps({"token": "cookie-test-secret", "auth_scheme": "Bearer"}),
+            {"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}",
+             "X-EgoProp-CSRF": status["csrf"]})
+        assert code == 200
+        cookie = SimpleCookie(headers["Set-Cookie"])["egoprop_auth"]
+        assert cookie["httponly"] and cookie["samesite"] == "Strict"
+        assert cookie["max-age"] == "86400" and cookie["path"] == "/api"
+        service.client.token = ""
+        _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=" + cookie.value})
+        assert body["authenticated"] and service.client.token == "cookie-test-secret"
+        assert "cookie-test-secret" not in json.dumps(body)
+        service.client.token = ""
+        saved = json.loads(base64.urlsafe_b64decode(cookie.value))
+        for changes in [{"expires": 0}, {"origin": "http://other.test"}]:
+            encoded = base64.urlsafe_b64encode(json.dumps(saved | changes).encode()).decode()
+            _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=" + encoded})
+            assert not body["authenticated"]
+        _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=malformed"})
+        assert not body["authenticated"]
+    finally:
+        conn.close()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=3)
+
+
+def test_bev_edit_manual_prediction_apply_and_restore(setup_scene):
+    client, service, data = setup_scene()
+    session = generate(service, service.link(data))
+    other = copy.deepcopy(client.data["tracks"][1])
+    original = copy.deepcopy(client.data["tracks"][0]["shapes"][0])
+    for fid in ["sample-0", "sample-21"]:
+        points = service.frame(session["id"], fid)["editable_points"]
+        points[0] += 1.5
+        points[5] += .15
+        points[6] += .5
+        before = session["revision"]
+        session = service.edit_box(session["id"], fid, points, before)
+        assert session["revision"] != before
+        assert np.allclose(service.frame(session["id"], fid)["editable_points"], points)
+        with pytest.raises(ValueError, match="thay đổi"):
+            service.edit_box(session["id"], fid, points, before)
+    restored = ReviewService(client, service.scene_root, service.state_dir, allow_write=True)
+    assert np.allclose(restored.frame(session["id"], "sample-21")["editable_points"], points)
+    result = restored.apply(session["id"], session["revision"], True)
+    assert result["applied"] == session["revision"]
+    shapes = {s["frame"]: s for s in client.data["tracks"][0]["shapes"]}
+    assert np.allclose(shapes[21]["points"], points)
+    assert shapes[0]["points"][0] == original["points"][0] + 1.5
+    assert shapes[0]["attributes"] == original["attributes"]
+    assert client.data["tracks"][1] == other
+    writes = client.writes
+    restored.apply(session["id"], session["revision"], True)
+    assert client.writes == writes
+
+
+def test_bev_edit_validation_and_remote_conflict(setup_scene):
+    client, service, data = setup_scene()
+    session = service.link(data)
+    points = service.frame(session["id"], "sample-0")["editable_points"]
+    for bad in [points[:8], points[:6]+[-1,2,2], [float("nan")]+points[1:]]:
+        with pytest.raises(ValueError):
+            service.edit_box(session["id"], "sample-0", bad, session["revision"])
+    session = service.edit_box(session["id"], "sample-0", points, session["revision"])
+    client.data["tracks"][0]["shapes"][0]["points"][0] += 2
+    with pytest.raises(ValueError, match="Track"):
+        service.apply(session["id"], session["revision"], True)
+    assert client.writes == 0

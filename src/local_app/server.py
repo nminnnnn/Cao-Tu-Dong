@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
+from http.cookies import SimpleCookie
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -33,6 +36,8 @@ def make_handler(service: ReviewService, port: int):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            if getattr(self, "credential_cookie", None):
+                self.send_header("Set-Cookie", self.credential_cookie)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -42,6 +47,21 @@ def make_handler(service: ReviewService, port: int):
 
         def json(self, data: dict, status: int = 200) -> None:
             self.send(status, json.dumps(data, ensure_ascii=False, allow_nan=False).encode(), "application/json; charset=utf-8")
+
+        def restore_credentials(self) -> None:
+            try:
+                cookies = SimpleCookie(self.headers.get("Cookie", ""))
+                if "egoprop_auth" not in cookies:
+                    return
+                saved = json.loads(base64.urlsafe_b64decode(cookies["egoprop_auth"].value))
+                if saved["origin"] != service.client.origin or saved["expires"] <= time.time():
+                    return
+                candidate = CvatClient(saved["origin"], saved["token"], saved["scheme"])
+                candidate.request("/api/users/self")
+                service.client.token = candidate.token
+                service.client.auth_scheme = candidate.auth_scheme
+            except (ValueError, KeyError, TypeError):
+                self.credential_cookie = "egoprop_auth=; Max-Age=0; Path=/api; HttpOnly; SameSite=Strict"
 
         def valid_host(self) -> bool:
             if self.headers.get("Host") not in hosts:
@@ -56,6 +76,8 @@ def make_handler(service: ReviewService, port: int):
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:
                 if url.path == "/api/status":
+                    if not service.client.token:
+                        self.restore_credentials()
                     self.json(dict(version="0.1.0", cvat_origin=service.client.origin,
                                    authenticated=bool(service.client.token), allow_write=service.allow_write,
                                    auth_scheme=getattr(service.client, "auth_scheme", "Bearer"),
@@ -104,13 +126,21 @@ def make_handler(service: ReviewService, port: int):
                         raise ValueError("Token không hợp lệ")
                     candidate = CvatClient(service.client.origin, token, data.get("auth_scheme", "Bearer"))
                     user = candidate.request("/api/users/self")
+                    saved = dict(origin=candidate.origin, token=token, scheme=candidate.auth_scheme,
+                                 expires=int(time.time()) + 86400)
+                    encoded = base64.urlsafe_b64encode(json.dumps(saved).encode()).decode()
+                    if len(encoded) > 3500:
+                        raise ValueError("Token quá dài để lưu cookie")
                     service.client.token = token
                     service.client.auth_scheme = candidate.auth_scheme
+                    self.credential_cookie = f"egoprop_auth={encoded}; Max-Age=86400; Path=/api; HttpOnly; SameSite=Strict"
                     self.json(dict(connected=True, username=user.get("username", "CVAT")))
                 elif path == "/api/job":
                     self.json(service.open_job(int(data["task"]), int(data["job"])))
                 elif path == "/api/link":
                     self.json(service.link(data))
+                elif path == "/api/edit-box":
+                    self.json(service.edit_box(data["session"], data["frame_id"], data["points"], data.get("revision")))
                 elif path == "/api/generate":
                     self.json(service.generate(data["session"], data["keyframes"]))
                 elif path == "/api/apply":

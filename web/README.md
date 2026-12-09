@@ -16,7 +16,7 @@ Mở **http://127.0.0.1:8000**. Dùng `python` thay đường dẫn `.venv` nế
 python scripts/serve_egoprop.py --cvat http://localhost:8080 --port 8000 --scene-root .
 ```
 
-Dịch vụ mặc định chỉ đọc. Sau khi kiểm tra tương thích trên job CVAT 3D thử, khởi động với `--allow-write` để cho phép PATCH một track có xác nhận. Token nhập trên workspace local hoặc qua biến môi trường `EGOPROP_CVAT_TOKEN`; token chỉ giữ trong bộ nhớ. Mặc định dùng API access token **Bearer** tạo trong profile CVAT; token đăng nhập cũ dùng lựa chọn **Token** trên form hoặc `--auth-scheme Token`. `--state-dir` mặc định `results/egoprop-local` (được ignore bởi quy tắc `results/*` sẵn có). Mỗi phiên được lưu theo origin/task/job/track/đường dẫn scene; không ghi credential vào session, URL hoặc log.
+Dịch vụ mặc định chỉ đọc. Sau khi kiểm tra tương thích trên job CVAT 3D thử, khởi động với `--allow-write` để cho phép PATCH một track có xác nhận. Token nhập trên workspace local hoặc qua biến môi trường `EGOPROP_CVAT_TOKEN`; token được ghi nhớ bằng cookie HttpOnly, SameSite=Strict trong 1 ngày sau khi kết nối thành công. Cookie khôi phục xác thực khi mở lại trang hoặc khởi động lại dịch vụ; link job, track và đường dẫn scene cũng được ghi nhớ bằng cookie 1 ngày trên cùng trình duyệt và địa chỉ truy cập. Mặc định dùng API access token **Bearer** tạo trong profile CVAT; token đăng nhập cũ dùng lựa chọn **Token** trên form hoặc `--auth-scheme Token`. `--state-dir` mặc định `results/egoprop-local` (được ignore bởi quy tắc `results/*` sẵn có). Mỗi phiên được lưu theo origin/task/job/track/đường dẫn scene; không ghi credential vào session, URL hoặc log.
 
 Xem hướng dẫn dữ liệu và thao tác chi tiết tại **http://127.0.0.1:8000/guide.html** hoặc [guide.html](dist/guide.html). Cần manifest với `frame_id`, `timestamp_us`, `lidar_path`, `global_from_lidar`; `frames.csv` với `cvat_frame`, `sample`, `file`, `sample_token` (hoặc `frame_id`). Tên file phải khớp metadata task, số frame dùng offset và `step` thật. Dữ liệu LiDAR nằm trong `--scene-root`; hỗ trợ binary PCD và nuScenes BIN. Không đọc GT.
 
@@ -101,3 +101,7 @@ python scripts/package_web_extension.py
 Đầu ra: `results/egoprop-release/website/` (đã kèm `extension.zip`) và `results/egoprop-release/egoprop-extension.zip`. Chỉ deploy thư mục `website/`; workspace/API không thuộc gói website tĩnh.
 
 Tài liệu đối chiếu: [CVAT Jobs API](https://docs.cvat.ai/docs/api_sdk/sdk/reference/apis/jobs-api/) và [Chrome Tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs).
+
+## Chỉnh box trên BEV
+
+Bật chỉnh box để kéo theo XY hoặc nhập vị trí LiDAR, góc quay (độ), dài/rộng/cao (mét). Bấm Lưu chỉnh sửa vào phiên, sau đó Áp dụng vào CVAT và xác nhận để ghi. Bản chỉnh được lưu theo phiên và được bảo vệ trong lần sinh tiếp theo. Confidence cần sinh lại sau chỉnh sửa. Dịch vụ cần --allow-write khi áp dụng.
