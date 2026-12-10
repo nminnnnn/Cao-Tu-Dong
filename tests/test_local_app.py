@@ -41,6 +41,8 @@ class FakeCvat:
                      rotation=0, attributes=[], points=[20, 20, 1, 0, 0, 0, 4, 2, 2])])])
 
     def request(self, path, method="GET", data=None):
+        if path == "/api/jobs?task_id=7&page_size=100&page=1&sort=id":
+            return dict(results=[copy.deepcopy(self.job)], next=None)
         if path == "/api/jobs/63":
             return copy.deepcopy(self.job)
         if path == "/api/tasks/7":
@@ -103,6 +105,57 @@ def generate(service, session):
     return service.summary(service.session(session["id"]))
 
 
+def save_review(service, session):
+    for fid in session["review_ids"]:
+        session = service.review(session["id"], session["revision"], session["review_version"], frame_id=fid, decision="ok")
+    return service.review(session["id"], session["revision"], session["review_version"], save=True)
+
+
+def test_review_snapshot_required_and_invalidated(setup_scene):
+    client, service, data = setup_scene()
+    session = generate(service, service.link(data))
+    sid, rev = session["id"], session["revision"]
+    with pytest.raises(ValueError):
+        service.review(sid, rev, 0, save=True)
+    with pytest.raises(ValueError):
+        service.apply(sid, rev, True)
+    saved = save_review(service, session)
+    fid = saved["review_ids"][0]
+    edited = service.edit_box(sid, fid, service.frame(sid, fid)["editable_points"], rev)
+    assert not edited["saved_review"] and fid not in edited["decisions"]
+    assert len(edited["decisions"]) == len(saved["review_ids"]) - 1
+    assert edited["confidence"][fid] == saved["confidence"][fid]
+    with pytest.raises(ValueError):
+        service.apply(sid, edited["revision"], True, saved["saved_review"])
+    assert client.writes == 0
+
+
+def test_review_version_and_keyframe_invalidation(setup_scene):
+    client, service, data = setup_scene()
+    session = generate(service, service.link(data))
+    saved = save_review(service, session)
+    sid, revision = saved["id"], saved["revision"]
+    with pytest.raises(ValueError, match="đã thay đổi"):
+        service.review(sid, revision, 0, frame_id=saved["review_ids"][0], decision="fix")
+    reset = service.select_keyframes(sid, revision, saved["selected"][:-1])
+    assert not reset["generated"] and not reset["saved_review"]
+    with pytest.raises(ValueError):
+        service.apply(sid, revision, True, saved["saved_review"])
+    assert client.writes == 0
+
+
+def test_zero_proposals_can_verify_without_patching(setup_scene):
+    client, service, data = setup_scene()
+    track = client.data["tracks"][0]
+    base = track["shapes"][0]
+    track["shapes"] = [dict(copy.deepcopy(base), frame=i, id=100+i) for i in range(41)]
+    session = generate(service, service.link(data))
+    assert session["review_ids"] == [] and session["generated"]
+    saved = save_review(service, session)
+    result = service.apply(saved["id"], saved["revision"], True, saved["saved_review"])
+    assert result["applied"] == saved["revision"] and client.writes == 0
+
+
 def test_round_trip_41_frames_apply_reload_and_restart(setup_scene):
     client, service, data = setup_scene()
     other = copy.deepcopy(client.data["tracks"][1])
@@ -117,13 +170,14 @@ def test_round_trip_41_frames_apply_reload_and_restart(setup_scene):
     assert all("motion_disagreement_m" in row["signals"] for row in session["confidence"].values())
     predicted = service.frame(session["id"], "sample-21")
     assert predicted["footprint"] is not None
-    session = service.apply(session["id"], session["revision"], True)
+    session = save_review(service, session)
+    session = service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert session["applied"] == session["revision"]
     assert len(client.data["tracks"][0]["shapes"]) == 41
     assert client.data["tracks"][1] == other
     shapes = {s["frame"]: s for s in client.data["tracks"][0]["shapes"]}
     assert all(shapes[s["frame"]] == s for s in manual)
-    service.apply(session["id"], session["revision"], True)
+    service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == 1
     service.verify_link(session["id"], "http://localhost:8080/tasks/7/jobs/63?frame=21", "sample-21")
     assert service.frame_link(session["id"], "sample-21")["file"] == "pointcloud/000021.pcd"
@@ -137,7 +191,8 @@ def test_round_trip_41_frames_apply_reload_and_restart(setup_scene):
     assert updated["revision"] is None
     # A new run protects corrections even when they are not selected as anchors.
     updated = generate(service, updated)
-    service.apply(updated["id"], updated["revision"], True)
+    updated = save_review(service, updated)
+    service.apply(updated["id"], updated["revision"], True, updated["saved_review"])
     assert find_track(client.data, 19)["shapes"][21]["points"][0] == pytest.approx(corrected["box"]["center_x"])
     restarted = ReviewService(client, service.scene_root, service.state_dir, allow_write=True)
     resumed = restarted.link(data)
@@ -164,17 +219,19 @@ def test_offset_subsampling_and_mapping_validation(setup_scene):
 def test_conflict_and_lost_response_do_not_duplicate_tracks(setup_scene):
     client, service, data = setup_scene()
     session = generate(service, service.link(data))
+    session = save_review(service, session)
     client.data["tracks"][0]["shapes"][1]["points"][0] += 1
     with pytest.raises(ValueError, match="Track thay đổi"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == 0
     service.reload(session["id"], "sample-8")
     session = generate(service, service.summary(service.session(session["id"])))
+    session = save_review(service, session)
     client.timeout_after_write = True
     with pytest.raises(ValueError, match="lost response"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     restarted = ReviewService(client, service.scene_root, service.state_dir, allow_write=True)
-    recovered = restarted.apply(session["id"], session["revision"], True)
+    recovered = restarted.apply(session["id"], session["revision"], True, session["saved_review"])
     assert recovered["applied"] == recovered["revision"]
     assert client.writes == 1 and len(client.data["tracks"]) == 2
     assert len(restarted.session(session["id"])["generated_frames"]) == 35
@@ -218,7 +275,7 @@ def test_write_requires_revision_and_confirmation(setup_scene):
             service.apply(session["id"], revision, confirmed)
     service.allow_write = False
     with pytest.raises(ValueError, match="chỉ đọc"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == 0
 
 
@@ -238,7 +295,9 @@ def test_loopback_http_csrf_host_static_and_zip(setup_scene):
         code, body, headers = request("GET", "/")
         assert code == 200 and b"EgoProp" in body
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
-        assert request("GET", "/open?task=7&job=63")[0] == 200
+        code, _, headers = request("GET", "/open?task=7&job=63")
+        assert code == 303 and headers["Location"] == "/login?task=7&job=63"
+        assert request("GET", "/login")[0] == 200
         assert request("GET", "/extension.zip")[1][:2] == b"PK"
         assert request("GET", "/../logic-web-exten")[0] == 404
         code, body, _ = request("GET", "/api/status")
@@ -247,7 +306,7 @@ def test_loopback_http_csrf_host_static_and_zip(setup_scene):
         body = json.dumps(dict(task=7, job=63))
         assert request("POST", "/api/job", body, {"Content-Type": "application/json"})[0] == 403
         assert request("POST", "/api/job", body, {"Content-Type": "application/json", "Origin": "https://evil.test", "X-EgoProp-CSRF": csrf})[0] == 403
-        assert request("POST", "/api/job", body, {"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}", "X-EgoProp-CSRF": csrf})[0] == 200
+        assert request("POST", "/api/job", body, {"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}", "X-EgoProp-CSRF": csrf})[0] == 401
         assert request("GET", "/api/status", headers={"Host": "evil.test"})[0] == 403
     finally:
         conn.close()
@@ -274,16 +333,17 @@ def test_origin_and_readback_identity():
 def test_deleted_frame_and_changed_pose_block_write(setup_scene):
     client, service, data = setup_scene()
     session = generate(service, service.link(data))
+    session = save_review(service, session)
     client.meta["deleted_frames"] = [21]
     with pytest.raises(ValueError, match="21.*đã bị xóa"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     client.meta["deleted_frames"] = []
     manifest = service.scene_root / "manifest.json"
     raw = json.loads(manifest.read_text())
     raw[21]["global_from_lidar"][0][3] = 1
     manifest.write_text(json.dumps(raw))
     with pytest.raises(ValueError, match="Scene/PCD/pose"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == 0
 
 
@@ -371,13 +431,16 @@ def test_cvat_rejects_invalid_cuboid_layout(points):
         shape_to_global(dict(type="cuboid", frame=0, points=points), frame, {"id": 19}, "car")
 
 
-def test_credential_cookie_restores_and_expires(setup_scene, monkeypatch):
-    import base64
+def test_login_session_expires(setup_scene, monkeypatch):
+    import time
     from http.cookies import SimpleCookie
     from local_app.cvat import CvatClient
     _, service, _ = setup_scene()
     calls = []
-    def verify(client, path):
+    def verify(client, path, method="GET", data=None):
+        if path == "/api/auth/login":
+            assert method == "POST" and data == {"username":"tester", "password":"fixture-password"}
+            return {"key":"cookie-test-secret"}
         assert path == "/api/users/self"
         calls.append(client.token)
         return {"username": "tester"}
@@ -395,25 +458,20 @@ def test_credential_cookie_restores_and_expires(setup_scene, monkeypatch):
     try:
         _, status, _ = request("GET", "/api/status")
         code, _, headers = request("POST", "/api/connect",
-            json.dumps({"token": "cookie-test-secret", "auth_scheme": "Bearer"}),
+            json.dumps({"username":"tester", "password":"fixture-password"}),
             {"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}",
              "X-EgoProp-CSRF": status["csrf"]})
         assert code == 200
-        cookie = SimpleCookie(headers["Set-Cookie"])["egoprop_auth"]
+        cookie = SimpleCookie(headers["Set-Cookie"])[f"egoprop_session_{port}"]
         assert cookie["httponly"] and cookie["samesite"] == "Strict"
-        assert cookie["max-age"] == "86400" and cookie["path"] == "/api"
-        service.client.token = ""
-        _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=" + cookie.value})
-        assert body["authenticated"] and service.client.token == "cookie-test-secret"
-        assert "cookie-test-secret" not in json.dumps(body)
-        service.client.token = ""
-        saved = json.loads(base64.urlsafe_b64decode(cookie.value))
-        for changes in [{"expires": 0}, {"origin": "http://other.test"}]:
-            encoded = base64.urlsafe_b64encode(json.dumps(saved | changes).encode()).decode()
-            _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=" + encoded})
-            assert not body["authenticated"]
-        _, body, _ = request("GET", "/api/status", headers={"Cookie": "egoprop_auth=malformed"})
-        assert not body["authenticated"]
+        assert cookie["max-age"] == "86400" and cookie["path"] == "/"
+        assert "cookie-test-secret" not in headers["Set-Cookie"]
+        auth = {"Cookie": f"egoprop_session_{port}=" + cookie.value}
+        assert request("GET", "/api/status", headers=auth)[1]["authenticated"]
+        assert not request("GET", "/api/status")[1]["authenticated"]
+        future = time.time() + 86401
+        monkeypatch.setattr(time, "time", lambda: future)
+        assert not request("GET", "/api/status", headers=auth)[1]["authenticated"]
     finally:
         conn.close()
         server.shutdown()
@@ -427,6 +485,7 @@ def test_bev_edit_manual_prediction_apply_and_restore(setup_scene):
     other = copy.deepcopy(client.data["tracks"][1])
     original = copy.deepcopy(client.data["tracks"][0]["shapes"][0])
     for fid in ["sample-0", "sample-21"]:
+        if not session["generated"]: session = generate(service, session)
         points = service.frame(session["id"], fid)["editable_points"]
         points[0] += 1.5
         points[5] += .15
@@ -439,7 +498,8 @@ def test_bev_edit_manual_prediction_apply_and_restore(setup_scene):
             service.edit_box(session["id"], fid, points, before)
     restored = ReviewService(client, service.scene_root, service.state_dir, allow_write=True)
     assert np.allclose(restored.frame(session["id"], "sample-21")["editable_points"], points)
-    result = restored.apply(session["id"], session["revision"], True)
+    session = save_review(restored, session)
+    result = restored.apply(session["id"], session["revision"], True, session["saved_review"])
     assert result["applied"] == session["revision"]
     shapes = {s["frame"]: s for s in client.data["tracks"][0]["shapes"]}
     assert np.allclose(shapes[21]["points"], points)
@@ -447,7 +507,7 @@ def test_bev_edit_manual_prediction_apply_and_restore(setup_scene):
     assert shapes[0]["attributes"] == original["attributes"]
     assert client.data["tracks"][1] == other
     writes = client.writes
-    restored.apply(session["id"], session["revision"], True)
+    restored.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == writes
 
 
@@ -459,7 +519,8 @@ def test_bev_edit_validation_and_remote_conflict(setup_scene):
         with pytest.raises(ValueError):
             service.edit_box(session["id"], "sample-0", bad, session["revision"])
     session = service.edit_box(session["id"], "sample-0", points, session["revision"])
+    session = save_review(service, generate(service, session))
     client.data["tracks"][0]["shapes"][0]["points"][0] += 2
     with pytest.raises(ValueError, match="Track"):
-        service.apply(session["id"], session["revision"], True)
+        service.apply(session["id"], session["revision"], True, session["saved_review"])
     assert client.writes == 0

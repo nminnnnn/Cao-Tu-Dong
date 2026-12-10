@@ -43,6 +43,21 @@ class ReviewService:
         temp.write_text(json.dumps(session, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         temp.replace(path)
 
+    def task_jobs(self, task: int) -> list:
+        info = self.client.request(f"/api/tasks/{task}")
+        if info.get("dimension") != "3d":
+            raise ValueError("Chỉ hỗ trợ task CVAT 3D")
+        jobs = []
+        page = 1
+        while True:
+            batch = self.client.request(f"/api/jobs?task_id={task}&page_size=100&page={page}&sort=id")
+            for job in batch["results"]:
+                if job["task_id"] == task:
+                    jobs.append({key: job[key] for key in ("id", "start_frame", "stop_frame")})
+            if not batch.get("next") or not batch["results"]:
+                return jobs
+            page += 1
+
     def open_job(self, task: int, job_id: int) -> dict:
         job = self.client.request(f"/api/jobs/{job_id}")
         if job["task_id"] != task or job.get("dimension") not in {None, "3d"}:
@@ -138,7 +153,10 @@ class ReviewService:
             "id", "origin", "task", "job", "track", "name", "mapping", "selected", "revision",
             "applied", "frame_id", "confidence", "protected", "read_at", "frame_link_verified",
             "manifest", "mapping_path", "data_root")
-        } | dict(keyframes=list(session["manual"]), predictions=len(session["predictions"]), proposal_ids=list(session["predictions"]),
+        } | dict(review_ids=list(session.get("review_ids", [])), decisions=dict(session.get("decisions", {})),
+                 generated=session.get("generated", False), review_version=session.get("review_version", 0),
+                 saved_review=session.get("saved_review"), pending_write=bool(session.get("pending")),
+                 write_acknowledged=bool(session.get("write_acknowledged")), edited_ids=list(session.get("bev_edits", {})), keyframes=list(session["manual"]), predictions=len(session["predictions"]), proposal_ids=list(session["predictions"]),
                  allow_write=self.allow_write, run=copy.deepcopy(self.runs.get(session["id"])))
 
     def generate(self, session_id: str, selected: list[str]) -> dict:
@@ -151,6 +169,8 @@ class ReviewService:
             if len(set(selected)) != len(selected) or len(selected) < 2 or not set(selected) <= session["manual"].keys():
                 raise ValueError("Xác nhận ít nhất hai keyframe thủ công khác nhau")
             scene = self.revalidate(session)
+            session.update(generated=False, saved_review=None)
+            self.save(session)
             frozen = copy.deepcopy(session)
             run = dict(status="running", done=0, total=len(scene.frames), error=None)
             self.runs[session_id] = run
@@ -194,6 +214,8 @@ class ReviewService:
                     live.update(selected=selected, predictions={f: asdict(b) for (_, f), b in result.items()
                                 if f not in live["manual"]}, confidence=confidences,
                                 revision=uuid.uuid4().hex, applied=None, pending=None)
+                    live.update(generated=True, review_ids=list(live["predictions"]), decisions={},
+                                review_version=0, saved_review=None)
                     self.save(live)
                     run["status"] = "complete"
             except Exception as exc:
@@ -227,14 +249,20 @@ class ReviewService:
                          points=points + template["points"][9:])
             shape.pop("id", None)
             box = shape_to_global(shape, scene.context(frame_id), session["snapshot"], raw["category"])
+            session = copy.deepcopy(session)
             session.setdefault("bev_edits", {})[frame_id] = shape
             session["manual"][frame_id] = asdict(box)
             session["predictions"].pop(frame_id, None)
-            session["confidence"].clear()
+            if frame_id in session.get("review_ids", []) and frame_id not in session["selected"]:
+                session.setdefault("decisions", {}).pop(frame_id, None)
+            else:
+                session.update(generated=False, decisions={}, review_ids=[])
+            session["saved_review"] = None
             if frame_id not in session["protected"]:
                 session["protected"].append(frame_id)
             session.update(revision=uuid.uuid4().hex, applied=None)
             self.save(session)
+            self.sessions[session_id] = session
             return self.summary(session)
 
     def frame(self, session_id: str, frame_id: str) -> dict:
@@ -271,7 +299,59 @@ class ReviewService:
                         box=raw_box, source="manual" if manual else "prediction" if predicted else "unlabeled",
                         confidence=session["confidence"].get(frame_id))
 
-    def apply(self, session_id: str, revision: str, confirmed: bool) -> dict:
+    def select_keyframes(self, session_id: str, revision: str, selected: list) -> dict:
+        with self.lock:
+            session = copy.deepcopy(self.session(session_id))
+            if (session["revision"] != revision or session.get("pending")
+                    or self.runs.get(session_id, {}).get("status") == "running"):
+                raise ValueError("Không thể đổi keyframe lúc này; tải lại phiên")
+            if not isinstance(selected, list) or len(set(selected)) != len(selected) or not set(selected) <= session["manual"].keys():
+                raise ValueError("Keyframe không thuộc track đang chọn")
+            if set(selected) != set(session["selected"]):
+                session.update(selected=selected, generated=False, decisions={}, review_ids=[], saved_review=None,
+                               applied=None, revision=uuid.uuid4().hex)
+                self.save(session)
+                self.sessions[session_id] = session
+            return self.summary(session)
+
+    def review(self, session_id: str, revision: str, version: int, *, frame_id=None, decision=None, save=False) -> dict:
+        with self.lock:
+            current = self.session(session_id)
+            if (not current.get("generated") or not revision or current["revision"] != revision
+                    or current.get("review_version", 0) != version or current.get("pending")
+                    or self.runs.get(session_id, {}).get("status") == "running"):
+                raise ValueError("Phiên xét duyệt đã thay đổi; tải lại trước khi tiếp tục")
+            session = copy.deepcopy(current)
+            decisions = session["decisions"]
+            if save:
+                if any(decisions.get(fid) != "ok" for fid in session["review_ids"]):
+                    raise ValueError("Cần duyệt tất cả đề xuất trước khi lưu kết quả")
+                session["saved_review"] = uuid.uuid4().hex
+            else:
+                if frame_id not in session["review_ids"] or decision not in ("ok", "fix", "pending"):
+                    raise ValueError("Frame hoặc quyết định xét duyệt không hợp lệ")
+                if decision == "pending":
+                    decisions.pop(frame_id, None)
+                else:
+                    decisions[frame_id] = decision
+                session["saved_review"] = None
+            session["review_version"] += 1
+            self.save(session)
+            self.sessions[session_id] = session
+            return self.summary(session)
+
+    def finish_export(self, session_id: str, revision: str, version: int, confirmed: bool) -> dict:
+        with self.lock:
+            session = self.session(session_id)
+            if (not confirmed or not self.allow_write or revision != session["revision"]
+                    or version != session.get("review_version", 0)
+                    or not (session.get("generated") or session.get("pending"))):
+                raise ValueError("Kiểm tra quyền ghi, kết quả sinh và phiên hiện tại trước khi xuất")
+            if self.runs.get(session_id, {}).get("status") == "running":
+                raise ValueError("Chờ sinh box hoàn tất trước khi xuất")
+            return self.apply(session_id, revision, True, session.get("saved_review"), finish_track=True)
+
+    def apply(self, session_id: str, revision: str, confirmed: bool, saved_review: str = "", *, finish_track: bool = False) -> dict:
         with self.lock:
             session = self.session(session_id)
             if not self.allow_write:
@@ -289,6 +369,16 @@ class ReviewService:
                                generated_frames=list(session["predictions"]))
                 self.save(session)
                 return self.summary(session)
+            if pending:
+                if same_track(current, session["snapshot"]) and not session.get("write_acknowledged"):
+                    session["pending"] = None
+                    self.save(session)
+                    raise ValueError("Đã đối chiếu: CVAT vẫn giữ track trước lần ghi. Kiểm tra rồi xác nhận lại.")
+                raise ValueError("Chưa xác minh được lần ghi trước. Đối chiếu track trong CVAT; không ghi lặp.")
+            if not finish_track and (not session.get("generated") or not session.get("saved_review")
+                    or saved_review != session["saved_review"]
+                    or any(session["decisions"].get(fid) != "ok" for fid in session["review_ids"])):
+                raise ValueError("Lưu kết quả xét duyệt của phiên hiện tại trước khi áp dụng")
             if not same_track(current, session["snapshot"]):
                 before = {s["frame"]: s for s in session["snapshot"]["shapes"]}
                 after = {s["frame"]: s for s in current["shapes"]}
@@ -315,9 +405,16 @@ class ReviewService:
             for edited in session.get("bev_edits", {}).values():
                 shapes[edited["frame"]] = copy.deepcopy(edited)
             target["shapes"] = sorted(shapes.values(), key=lambda s: s["frame"])
+            if same_track(current, target):
+                session.update(snapshot=current, applied=revision, generated_frames=list(session["predictions"]))
+                self.save(session)
+                return self.summary(session)
+            session["write_acknowledged"] = False
             session["pending"] = target
             self.save(session)  # Recover after timeout or process restart by reading CVAT first.
             self.client.update_track(int(session["job"]), target, annotations["version"])
+            session["write_acknowledged"] = True
+            self.save(session)
             readback = find_track(self.client.annotations(int(session["job"])), int(session["track"]))
             if not same_track(readback, target):
                 raise ValueError("Đọc lại CVAT chưa khớp payload; giữ trạng thái chưa xác minh, không ghi lặp")
@@ -356,7 +453,7 @@ class ReviewService:
                     session["protected"].append(fid)
             if changed:
                 # Geometry-dependent confidence is stale until the user explicitly regenerates.
-                session.update(revision=None, applied=None, confidence={})
+                session.update(revision=None, applied=None, confidence={}, generated=False, saved_review=None, decisions={}, review_ids=[])
             session.update(snapshot=current, read_at=datetime.now(timezone.utc).isoformat(), frame_id=frame_id)
             self.sessions[session_id] = session
             self.save(session)

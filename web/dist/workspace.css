@@ -60,13 +60,96 @@
 .workspace dialog h2 {color:var(--ink)}
 .workspace dialog p {color:var(--muted)}
 .workspace #apply-preview {background:var(--field);color:var(--ink);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
-.workspace :is(#confirm-apply,#generate,#apply,#review-next,#save-box) {background:var(--action);color:var(--action-text);border:1px solid transparent}
-.workspace :is(#confirm-apply,#generate,#apply,#review-next,#save-box):enabled:hover {background:var(--action-hover)}
-.workspace :is(#confirm-apply,#generate,#apply,#review-next,#save-box):enabled:active {background:var(--action-active)}
-.workspace :is(#confirm-apply,#generate,#apply,#review-next,#save-box):disabled {background:var(--disabled-bg);color:var(--disabled-ink);opacity:1}
+.workspace :is(#confirm-apply,#apply,#review-next,#save-box) {background:var(--action);color:var(--action-text);border:1px solid transparent}
+.workspace :is(#confirm-apply,#apply,#review-next,#save-box):enabled:hover {background:var(--action-hover)}
+.workspace :is(#confirm-apply,#apply,#review-next,#save-box):enabled:active {background:var(--action-active)}
+.workspace :is(#confirm-apply,#apply,#review-next,#save-box):disabled {background:var(--disabled-bg);color:var(--disabled-ink);opacity:1}
 .workspace #cancel-apply {background:transparent;color:var(--ink);border:1px solid var(--outline)}
 .workspace #cancel-apply:hover {background:var(--raised)}
 .workspace :is(input[type=text],input[type=password],input[type=url],input[type=number],select,textarea) {background:var(--field);color:var(--ink);border-color:var(--outline)}
 .workspace input::placeholder {color:var(--muted);opacity:1}
 .workspace :is(input[type=checkbox],input[type=range]) {accent-color:var(--action)}
 .workspace :focus-visible {outline:3px solid var(--focus-ring);outline-offset:2px}
+
+.workspace .box-edit-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.box-edit-fields input { font-variant-numeric: tabular-nums; }
+.workspace .workflow button:disabled { cursor: default; }
+.workspace [hidden] { display: none !important; }
+.workspace #edit-mode[aria-pressed=true] { outline: 2px solid var(--accent); }
+.workspace #save-review.primary { background: var(--action); color: var(--action-text); }
+
+#review-editor > .panel { margin: 10px 0; }
+#review-editor #edit-mode { display: none; }
+
+.workspace .workflow { display:flex; min-height:48px; }
+.workflow ol { flex:1; align-items:center; }
+.workflow li { display:flex; align-items:center; flex:1; }
+.workflow li:not(:last-child)::after { content:''; flex:1; height:1px; background:var(--line); margin-inline:6px; }
+.workspace .workflow [data-step] { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:14px; }
+.workflow [data-step] b { display:grid; place-items:center; width:26px; height:26px; border:1px solid var(--line); border-radius:50%; }
+.workflow [aria-current=step] b { background:var(--action); color:var(--action-text); }
+.workflow #step-hint { max-width:28ch; }
+.workbar #corner-edit[aria-pressed=true] { outline:2px solid var(--accent); }
+@media(max-width:850px){ .workspace .workflow {display:block;} .workflow ol{overflow-x:auto;} .workflow #step-hint{max-width:none;} }
+.workbar #finish-export { background: var(--action); color: var(--action-text); font-weight: 650; }
+@media(max-width:850px){.workbar { flex-wrap: wrap; } .workbar #corner-edit { margin-left:auto; }}
+
+.workspace .workbar { gap:6px; border-bottom:1px solid var(--line); }
+.workbar :is(#settings-button,#help-button,#reload) { min-width:32px; }
+.workspace .workflow [data-step] { background:transparent; border:0; padding:4px 6px; }
+.workspace .workflow [aria-current=step] { box-shadow:inset 0 -2px var(--accent); }
+.workspace .view-tools { flex-wrap:wrap; gap:4px 10px; padding:4px 8px; border-bottom:1px solid var(--line); }
+.tool-group { display:flex; align-items:center; gap:6px; }
+.tool-group + .tool-group { padding-inline-start:8px; border-inline-start:1px solid var(--line); }
+.viewer-bottom #viewer-file { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+@media(max-width:850px){
+  .workspace .inspector { grid-column:1; grid-row:1; top:0; bottom:0; max-height:100%; }
+}
+@media(max-width:560px){
+  .workspace .workbar { gap:4px; }
+  .workspace .work-context { min-width:0; }
+  .workspace .work-context h1 { font-size:13px; }
+  .workspace .tool-group { flex-wrap:wrap; gap:4px; }
+  .workspace .tool-group + .tool-group { padding:0; border:0; }
+  .workspace .view-tools label { margin:0; }
+  .workspace .viewer-bottom { flex-wrap:wrap; gap:3px 8px; }
+}
+
+.workspace .workflow { display:block; padding:5px 12px; }
+.step-scroll { max-width:1120px; margin:auto; overflow-x:auto; }
+.workspace .workflow ol { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:0; min-width:540px; overflow:visible; padding-bottom:3px; }
+.workflow li { justify-content:center; }
+.workflow li:not(:last-child)::after { display:none; }
+.workspace .workflow [data-step] { box-shadow:none; background:transparent; border:0; font-size:14px; font-weight:600; min-height:36px; color:var(--ink); }
+.workspace .workflow [data-step]:disabled { opacity:1; color:var(--muted); }
+.workspace .workflow [data-step].completed { color:var(--ink); }
+.workflow [data-step] b { width:26px; height:26px; box-sizing:border-box; font-size:14px; line-height:1; }
+.workspace .workflow ol::after { content:''; position:absolute; bottom:0; left:0; width:25%; height:2px; background:var(--accent); transform:translateX(calc(var(--step-index,0) * 100%)); transition:transform 200ms ease-out; }
+.workspace .workflow #step-hint { display:block; max-width:1120px; text-align:center; margin:2px auto 0; }
+.camera-settings { display:grid; gap:6px; margin:8px 0; }
+.camera-settings .tool-group { flex-wrap:wrap; }
+.inspector-menu summary { padding:6px 10px; color:var(--ink); cursor:pointer; }
+@media(prefers-reduced-motion:reduce){.workspace .workflow ol::after {transition:none;} .workflow .completed b{animation:none;}}
+
+/* Numeric workflow navigation uses a single translating surface. */
+.workspace .workflow { display:grid; place-items:center; height:50px; min-height:50px; padding:0 8px; box-sizing:border-box; }
+.workspace .step-scroll { width:300px; max-width:100%; margin:0; overflow:visible; }
+.workspace .workflow ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:relative; isolation:isolate; width:100%; min-width:0; height:40px; box-sizing:border-box; margin:0; padding:4px; border:0; box-shadow:inset 0 0 0 1px var(--line); border-radius:9999px; background:var(--raised); overflow:visible; gap:0; }
+.workspace[data-theme=dark] .workflow ol { background:#243337; box-shadow:inset 0 0 0 1px #35464A; }
+.workspace .workflow li { display:block; position:relative; min-width:0; }
+.workspace .workflow li::after { display:none; }
+.workspace .workflow ol::after { content:''; z-index:-1; position:absolute; left:4px; top:4px; bottom:auto; width:calc((100% - 8px) / 4); height:32px; border-radius:9999px; background:#9FD8B5; transform:translateX(calc(var(--step-index,0) * 100%)); transition:transform 240ms cubic-bezier(.22,1,.36,1); }
+.workspace .workflow [data-step] { display:grid; place-items:center; width:100%; height:32px; min-height:32px; margin:0; padding:0; border:0; border-radius:9999px; background:transparent; box-shadow:none; font-size:14px; font-weight:600; line-height:1; color:var(--ink); transition:color 240ms cubic-bezier(.22,1,.36,1); }
+.workspace[data-theme=dark] .workflow [data-step] { color:#B8C8C2; }
+.workspace .workflow [data-step]:disabled { opacity:1; color:var(--muted); }
+.workspace .workflow [data-step]:hover:enabled { color:var(--ink); }
+.workspace[data-theme=dark] .workflow [data-step]:hover:enabled { color:#EAF2EE; }
+.workspace .workflow [data-step][aria-current=step] { color:#101719; box-shadow:none; }
+.workspace .workflow [data-step][aria-current=step]:hover { color:#101719; }
+.workflow-tooltip { display:none; position:absolute; top:calc(100% + 10px); left:50%; transform:translateX(-50%); z-index:10; width:max-content; padding:6px 9px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--ink); font-size:12px; pointer-events:none; }
+.workflow li:has(button:hover) .workflow-tooltip,.workflow li:has(button:focus) .workflow-tooltip { display:block; }
+.workspace .workflow li:last-child .workflow-tooltip { left:auto; right:0; transform:none; }
+@media(prefers-reduced-motion:reduce){.workspace .workflow ol::after,.workspace .workflow [data-step]{transition:none;}}
+
+.workspace .workflow { position:relative; z-index:4; }
+.workspace[data-theme=light] .workflow [data-step] { color:#41534C; } .workspace[data-theme=light] .workflow [data-step][aria-current=step] { color:#101719; }

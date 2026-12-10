@@ -1,0 +1,22 @@
+{
+  "ego-stationary": {
+    "manifest": "results/openscene/ego-stationary/manifest.json",
+    "mapping": "results/openscene-pchip-template/ego-stationary/cvat/C/frames.csv",
+    "data_root": "data/openscene"
+  },
+  "ego-turn": {
+    "manifest": "results/openscene/ego-turn/manifest.json",
+    "mapping": "results/openscene-pchip-template/ego-turn/cvat/C/frames.csv",
+    "data_root": "data/openscene"
+  },
+  "moving-vehicle": {
+    "manifest": "results/openscene/moving-vehicle/manifest.json",
+    "mapping": "results/openscene-pchip-template/moving-vehicle/cvat/C/frames.csv",
+    "data_root": "data/openscene"
+  },
+  "near-stationary-vehicle": {
+    "manifest": "results/openscene/near-stationary-vehicle/manifest.json",
+    "mapping": "results/openscene-pchip-template/near-stationary-vehicle/cvat/C/frames.csv",
+    "data_root": "data/openscene"
+  }
+}
