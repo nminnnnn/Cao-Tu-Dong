@@ -4,8 +4,8 @@ data/*
 
 results/*
 !results/.gitkeep
-!results/manual_baseline.csv
-!results/user_test.csv
+# !results/manual_baseline.csv
+# !results/user_test.csv
 __pycache__/
 *.py[cod]
 .venv/
