@@ -1,0 +1,53 @@
+{
+  "scene": "ego-turn",
+  "dataset": "OpenScene v1.1 Mini",
+  "method": "GT reference import followed by participant-reported manual review/edit",
+  "task_id": 35,
+  "job_id": 35,
+  "job_url": "http://localhost:8080/tasks/35/jobs/35",
+  "object_id": "284e02c314dc5d3b",
+  "frame_range": [
+    0,
+    40
+  ],
+  "source_log_frame_range": [
+    200,
+    240
+  ],
+  "frame_count": 41,
+  "camera_images": 328,
+  "track_count": 1,
+  "cuboid_count": 41,
+  "geometry_changed_frames": [],
+  "unchanged_geometry_count": 41,
+  "participant_reviewed_all_frames": "Participant reports processing all 41 frames and saving job 35; snapshot contains no geometry changes from imported GT.",
+  "job_state": "completed",
+  "job_updated_at": "2026-12-10T09:20:57.122116Z",
+  "snapshot_at": "2026-12-10T10:00:19.850258+00:00",
+  "git_commit": "cb51645faed4016b6fd200e910c27514a64c9777",
+  "validation": [
+    "exact frame coverage 0-40",
+    "correct target object and car label",
+    "finite geometry and positive dimensions",
+    "all cuboids visible",
+    "8 camera images per frame",
+    "Datumaro handoff geometry matches CVAT snapshot"
+  ],
+  "manual_t06_baseline_measured": false,
+  "timing_status": "self-timed, exact 28 minutes confirmed by participant in chat; no independent observation",
+  "limitation": "GT-initialized review; not an independent annotation benchmark or a blank-task manual timing trial",
+  "annotations_sha256": "26f5740f04ad5ce2c490eb5d71de3b48135dcdc8ee39978d41ae5163e452a0fe",
+  "artifacts": {
+    "annotations": "results/t06-binhan-ego-turn/annotations-user-reviewed.json",
+    "datumaro_zip": "results/t06-binhan-ego-turn/user-reviewed-datumaro.zip",
+    "frame_diff": "results/t06-binhan-ego-turn/manual-review-frame-diff.csv",
+    "global_boxes": "results/t06-binhan-ego-turn/corrected-global.json"
+  },
+  "duration_s": 1680,
+  "drawn_frames_observed": 0,
+  "geometry_edited_frames_observed": 0,
+  "action_counts_self_reported": null,
+  "timing_evidence": "evidence/t06-ego-turn-binhan/timing-log.txt",
+  "save_recheck": "Fetched again after participant confirmed Ctrl+S; geometry unchanged; job updated_at unchanged.",
+  "manual_baseline_status": "planned/blocked: a separate blank-task manual trial is still required for T06"
+}
