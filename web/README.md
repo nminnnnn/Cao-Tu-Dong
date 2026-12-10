@@ -1,6 +1,6 @@
 # EgoProp website và local workspace
 
-Triển khai theo [logic-web-exten](../logic-web-exten). Trang bắt đầu và extension cùng tạo URL GET `/open?origin=…&task=…&job=…&frame=…`; mở link không ghi annotation. Website xử lý URL trong trình duyệt, không analytics và không gọi CVAT từ trang HTTPS.
+Triển khai theo [logic-web-exten](../logic-web-exten). Nút Start mở /login. Extension tạo URL GET `/open?origin=…&task=…&job=…&frame=…`; mở link không ghi annotation. Website xử lý URL trong trình duyệt, không analytics và không gọi CVAT từ trang HTTPS.
 
 ## Chạy
 
@@ -16,7 +16,7 @@ Mở **http://127.0.0.1:8000**. Dùng `python` thay đường dẫn `.venv` nế
 python scripts/serve_egoprop.py --cvat http://localhost:8080 --port 8000 --scene-root .
 ```
 
-Dịch vụ mặc định chỉ đọc. Sau khi kiểm tra tương thích trên job CVAT 3D thử, khởi động với `--allow-write` để cho phép PATCH một track có xác nhận. Token nhập trên workspace local hoặc qua biến môi trường `EGOPROP_CVAT_TOKEN`; token được ghi nhớ bằng cookie HttpOnly, SameSite=Strict trong 1 ngày sau khi kết nối thành công. Cookie khôi phục xác thực khi mở lại trang hoặc khởi động lại dịch vụ; link job, track và đường dẫn scene cũng được ghi nhớ bằng cookie 1 ngày trên cùng trình duyệt và địa chỉ truy cập. Mặc định dùng API access token **Bearer** tạo trong profile CVAT; token đăng nhập cũ dùng lựa chọn **Token** trên form hoặc `--auth-scheme Token`. `--state-dir` mặc định `results/egoprop-local` (được ignore bởi quy tắc `results/*` sẵn có). Mỗi phiên được lưu theo origin/task/job/track/đường dẫn scene; không ghi credential vào session, URL hoặc log.
+Dịch vụ mặc định chỉ đọc. Sau khi kiểm tra tương thích trên job CVAT 3D thử, khởi động với `--allow-write` để cho phép PATCH một track có xác nhận. Đăng nhập bằng tên tài khoản và mật khẩu CVAT trước khi vào workspace. EgoProp dùng phiên do CVAT cấp và ghi nhớ bằng cookie HttpOnly trong một ngày. Mật khẩu chỉ dùng cho yêu cầu đăng nhập. `--state-dir` mặc định `results/egoprop-local` (được ignore bởi quy tắc `results/*` sẵn có). Mỗi phiên được lưu theo origin/task/job/track/đường dẫn scene; không ghi credential vào session, URL hoặc log.
 
 Xem hướng dẫn dữ liệu và thao tác chi tiết tại **http://127.0.0.1:8000/guide.html** hoặc [guide.html](dist/guide.html). Cần manifest với `frame_id`, `timestamp_us`, `lidar_path`, `global_from_lidar`; `frames.csv` với `cvat_frame`, `sample`, `file`, `sample_token` (hoặc `frame_id`). Tên file phải khớp metadata task, số frame dùng offset và `step` thật. Dữ liệu LiDAR nằm trong `--scene-root`; hỗ trợ binary PCD và nuScenes BIN. Không đọc GT.
 
@@ -73,7 +73,7 @@ node tests/browser-smoke.cjs
 2. Tạo job 3D thử 41 frame, ít nhất hai xe cùng label. Track cần review có keyframe 0, 8, 16, 24, 32, 40. Lưu bản annotation trước khi thử.
 3. Đối chiếu manifest/frames.csv, mở scene không có GT, xác nhận 6 keyframe và 35 prediction.
 4. Tại sample 21, lấy Copy frame link và kiểm tra tên PCD. Chỉ xác minh link khi tên file khớp.
-5. Bật ghi bằng `--allow-write`, áp dụng, kiểm tra readback, so lại track xe khác và 6 shape thủ công (kể cả dimensions, attributes, occlusion).
+5. Kiểm tra các frame cần thiết bằng timeline. Bật ghi bằng `--allow-write`, áp dụng, kiểm tra readback, so lại track xe khác và 6 shape thủ công (kể cả dimensions, attributes, occlusion).
 6. Mở frame, sửa cuboid trong CVAT, Save rồi tải lại BEV. Box phải đổi, timeline giữ sample 21, box mới được bảo vệ.
 7. Thử lại bằng extension; thử offset/step, token hết hạn, hai tab sửa đồng thời và bấm áp dụng lặp.
 
@@ -104,10 +104,10 @@ Tài liệu đối chiếu: [CVAT Jobs API](https://docs.cvat.ai/docs/api_sdk/sd
 
 ## Chỉnh box trên BEV
 
-Bật chỉnh box để kéo theo XY hoặc nhập vị trí LiDAR, góc quay (độ), dài/rộng/cao (mét). Bấm Lưu chỉnh sửa vào phiên, sau đó Áp dụng vào CVAT và xác nhận để ghi. Bản chỉnh được lưu theo phiên và được bảo vệ trong lần sinh tiếp theo. Confidence cần sinh lại sau chỉnh sửa. Dịch vụ cần --allow-write khi áp dụng.
+Bấm **Chỉnh sửa box** để kéo theo XY hoặc nhập vị trí LiDAR, góc quay (độ), dài/rộng/cao (mét). Khi kết thúc thao tác hợp lệ, EgoProp lưu bản chỉnh vào phiên local. Sử dụng **Hoàn tác box** hoặc **Làm lại** trên frame đang chỉnh.
 
-## Duyệt proposal trong workspace
+## Duyệt đề xuất và ghi CVAT
 
-Mở **Cấu hình** để kết nối và chọn scene. Timeline nằm dưới BEV. Chọn **Fit box** để căn vừa đối tượng hoặc **Follow** để giữ tâm box khi chuyển frame. Inspector có hàng đợi theo thứ tự, theo mức cảnh báo và danh sách cần sửa. Quyết định duyệt lưu trong tab theo phiên và revision. Bấm **Áp dụng vào CVAT** riêng khi muốn ghi.
+Sau khi sinh, Inspector mở tab Review và ưu tiên cảnh báo cao. Chọn frame bất kỳ trên timeline, bấm **Chỉnh sửa box** ở góc phải nếu cần. Bấm **Áp dụng vào CVAT**, đối chiếu phạm vi rồi xác nhận ghi vào track đang chọn. Dịch vụ cần `--allow-write` để ghi.
 
-Khi focus ở BEV, dùng ← / → để chuyển frame, Space để phát/dừng, F để căn box, K để chọn hoặc bỏ keyframe hợp lệ, W tới cảnh báo, Enter để duyệt và tiếp, Ctrl+Z để hoàn tác quyết định trong lượt làm việc. Nút **?** mở trợ giúp.
+Khi focus trên BEV, dùng ← / → chuyển frame, F căn box, E chỉnh box, Enter duyệt, S bỏ qua và ? xem phím tắt.

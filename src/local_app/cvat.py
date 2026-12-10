@@ -58,6 +58,8 @@ class CvatClient:
                 return json.load(response)
         except HTTPError as exc:
             # Never echo remote bodies: they can contain account details or tokens.
+            if parsed.path == "/api/auth/login" and exc.code in {400, 401, 403}:
+                raise ValueError("CVAT từ chối đăng nhập. Kiểm tra tên đăng nhập, mật khẩu và trạng thái tài khoản.") from None
             if exc.code == 404:
                 raise ValueError(f"CVAT HTTP 404 tại {parsed.path}: kiểm tra địa chỉ CVAT, endpoint và ID job") from None
             raise ValueError(f"CVAT HTTP {exc.code}: kiểm tra token, quyền và phiên bản API") from None

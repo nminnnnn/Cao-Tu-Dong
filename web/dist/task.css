@@ -1,0 +1,50 @@
+#job-choice { margin-top: 14px; }
+#task-job { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--field); font: inherit; }.task-page {
+  background: radial-gradient(ellipse at 77% 40%, color-mix(in srgb, var(--accent) 8%, var(--bg)), var(--bg) 68%);
+  min-height: 100svh;
+  padding: 0 clamp(18px, 4vw, 80px) 32px;
+}
+.task-bar, .task-stage { max-width: 1360px; margin-inline: auto; }
+.task-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 82px; border-bottom: 1px solid var(--border); }
+.task-bar .brand { font-size: 23px; }
+.steps { display: flex; align-items: center; gap: 10px; padding: 0; margin: 0; list-style: none; color: var(--muted); font-size: .86rem; }
+.steps li + li::before { content: "/"; margin-right: 10px; opacity: .55; }
+.steps [aria-current] { color: var(--text); font-weight: 650; }
+.task-stage {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  margin-block: clamp(28px, 7vh, 90px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+}
+.task-stage .form-panel { padding: clamp(30px, 4vw, 76px); }
+.task-stage .form-content { max-width: 400px; }
+.task-stage h1 { font-size: clamp(2.7rem, 4.5vw, 4.6rem); line-height: 1.08; font-weight: 500; letter-spacing: -.045em; }
+.task-stage h1 em { font-family: "EgoProp Serif", Georgia, serif; font-weight: 400; }
+.task-stage .intro { margin: 14px 0 30px; }
+.task-stage #submit { border-radius: 30px; }
+.task-stage #submit::after { content: "→" / ""; }
+.task-stage #submit:disabled::after { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+.lidar-preview { position: relative; isolation: isolate; overflow: hidden; margin: 8px; min-height: clamp(430px, 67svh, 740px); border-radius: 17px; background: #10262b; }
+.lidar-preview img, .track-pulses { object-fit: contain; position: absolute; inset: 0; width: 100%; height: 100%; }
+.track-pulses { pointer-events: none; fill: none; stroke: #ccf4cf; stroke-width: 1.6; stroke-linejoin: round; }
+.track-pulses use { opacity: 0; }
+@keyframes track-pulse { 0%, 10%, 100% { opacity: 0; } 5% { opacity: .78; } }
+@keyframes current-track-pulse { 0%, 20%, 100% { opacity: 0; } 10% { opacity: .78; } }
+@media (prefers-reduced-motion: no-preference) {
+  .track-pulses use { animation: track-pulse 2s ease-in-out infinite; }
+  .track-pulses use:nth-of-type(2) { animation-delay: 200ms; }
+  .track-pulses use:last-child { animation-name: current-track-pulse; animation-delay: 400ms; }
+  .task-stage #submit:disabled::after { animation: spin 800ms linear infinite; }
+}
+@media (max-width: 740px) {
+  .task-bar { min-height: 62px; }
+  .task-stage { grid-template-columns: 1fr; margin-block: 22px; }
+  .task-stage .form-panel { padding: 32px 22px 24px; }
+  .lidar-preview { min-height: 0; aspect-ratio: 680 / 420; }
+  .steps { gap: 5px; font-size: .75rem; }
+  .steps li + li::before { margin-right: 5px; }
+}
+.task-bar #logout { flex-shrink:0; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--field); color:var(--text); font:inherit; cursor:pointer; }

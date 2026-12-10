@@ -20,27 +20,21 @@ Thay địa chỉ CVAT bằng địa chỉ máy chủ chứa job. Cờ `--allow-
 
 ### 2. Mở job và liên kết dữ liệu
 
-1. Mở **http://127.0.0.1:8000**, bấm **Start**, dán link job rồi mở workspace.
+1. Mở **http://127.0.0.1:8000**, bấm **Start** để mở màn hình đăng nhập. Nhập tên tài khoản và mật khẩu CVAT rồi bấm **Đăng nhập**.
 2. Nếu dùng extension, vào `chrome://extensions` hoặc `edge://extensions`, bật **Developer mode**, chọn **Load unpacked** và mở thư mục [extension](extension). Trong **Options**, đặt địa chỉ CVAT và dịch vụ EgoProp giống bước trên. Tại tab job CVAT, bấm biểu tượng EgoProp để mở workspace ở frame đang xem.
-3. Trong workspace, chọn **Bearer** cho API access token hoặc **Token** cho token đăng nhập cũ. Bấm **Kết nối tài khoản**, sau đó **Đọc job & danh sách track** và chọn track cuboid.
-4. Trong **Scene & track**, nhập đường dẫn tương đối với thư mục gốc của repo. Nếu đang dùng bộ OpenScene **moving-vehicle** trên máy demo, điền theo bảng dưới đây rồi bấm **Kiểm tra & mở scene**.
+3. Sau đăng nhập, dán địa chỉ task CVAT (ví dụ `http://localhost:8080/tasks/62`) rồi bấm **Tiếp tục**. Nếu task có nhiều job, chọn job để mở BEV. Bạn cũng có thể dán link job trực tiếp. Trong workspace, chọn track cuboid ở **Cài đặt**.
+4. Trong **Cài đặt**, chọn **Bộ dữ liệu** tương ứng với task (ví dụ `moving-vehicle` hoặc `near-stationary-vehicle`) rồi bấm **Lưu cài đặt**. EgoProp ghi nhớ bộ dữ liệu theo máy chủ CVAT và task trong trình duyệt này.
 
-| Ô nhập | Giá trị cho moving-vehicle |
-|---|---|
-| Manifest | `results/openscene/moving-vehicle/manifest.json` |
-| Bảng ánh xạ frame | `results/openscene-pchip-template/moving-vehicle/cvat/C/frames.csv` |
-| Thư mục gốc LiDAR | `data/openscene` |
+Người chuẩn bị dữ liệu khai báo mỗi bộ một lần trong [configs/datasets.json](configs/datasets.json) dưới thư mục `--scene-root`. Mỗi mục gồm đường dẫn tương đối tới manifest, bảng ánh xạ frame của bản xuất CVAT và thư mục gốc LiDAR. Tên PCD trong bảng phải khớp metadata của job. Bản clone mới cần chuẩn bị các tệp dữ liệu tương ứng.
 
-Bản clone mới cần chuẩn bị dữ liệu LiDAR và kết quả xuất cho scene. Với job khác, dùng manifest và CSV tương ứng. Tên PCD trong CSV phải khớp với metadata của job. Khi mở thành công, BEV hiện đám mây điểm và timeline.
+### 3. Workflow xét duyệt và ghi CVAT
 
-### 3. Sinh box, chỉnh trên BEV và ghi về CVAT
+1. **Chỉnh sửa box** (tùy chọn). Kéo box theo XY trên BEV hoặc nhập tọa độ, góc và kích thước. Khi thả chuột hoặc xác nhận giá trị hợp lệ, EgoProp lưu trong phiên local. Timeline bên dưới dùng để chọn frame.
+2. **Bắt đầu**. Kiểm tra ít nhất hai keyframe trong tab **Track**, rồi bấm **Bắt đầu** trên thanh bước ngay dưới Header. EgoProp sinh box bằng phương pháp C, tính mức ưu tiên QC bằng T15 v2 và mở đề xuất đầu tiên trong hàng đợi.
+3. **Xét duyệt**. Kiểm tra các frame trên timeline. Dùng nút **Chỉnh sửa box** ở góc phải để chỉnh trực tiếp trên BEV khi cần.
+4. **Áp dụng vào CVAT**. Nút ở thanh trên luôn bấm được. Sau khi sinh box, bấm nút, đối chiếu job, track và số box sẽ xuất rồi xác nhận **Xuất sang CVAT**. Thao tác này xuất toàn bộ kết quả hiện tại kể cả các frame chưa kiểm tra riêng lẻ.
 
-1. Xác nhận các keyframe vẽ tay rồi bấm **Sinh box · Phương pháp C**. Chọn một frame trên timeline để duyệt đề xuất.
-2. Bật **Bật chỉnh box**, kéo box để dịch chuyển theo XY hoặc nhập vị trí, góc quay và kích thước. Bấm **Lưu chỉnh sửa vào phiên** để giữ bản chỉnh khi chuyển frame hoặc F5.
-3. Bấm **Áp dụng vào CVAT**, kiểm tra đúng task, job và track rồi bấm **Xác nhận áp dụng**. Chờ thông báo đã đọc lại xác minh, sau đó tải lại tab CVAT và đối chiếu box ở frame vừa sửa. Nếu tab CVAT đang có thay đổi chưa lưu, hãy Save ở CVAT trước khi áp dụng.
-4. Khi sửa trực tiếp trong CVAT, bấm **Save**, quay về EgoProp rồi chọn **Tải lại frame** để nhận thay đổi.
-
-Trình duyệt ghi nhớ token bằng cookie HttpOnly trong một ngày và lưu link job cùng các đường dẫn trong cookie để dùng lại khi F5. Mở lại bằng cùng trình duyệt và địa chỉ dịch vụ. Xem thêm [hướng dẫn dữ liệu, đóng gói và kiểm thử](web/README.md).
+Trình duyệt giữ mã phiên EgoProp bằng cookie HttpOnly tối đa một ngày (khởi động lại dịch vụ cần đăng nhập lại) và lưu link job và track trong cookie để dùng lại khi F5. Mở lại bằng cùng trình duyệt và địa chỉ dịch vụ. Xem thêm [hướng dẫn dữ liệu, đóng gói và kiểm thử](web/README.md).
 
 **Thành viên**
 

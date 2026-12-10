@@ -15,6 +15,9 @@ def package(out: Path) -> None:
     website.mkdir(exist_ok=True)
     for name in ("index.html", "start.html", "intro.css", "intro.js", "research.js", "pose.svg", "compare-C.webp", "compare-baseline.webp", "trajectory.webp", "confidence.webp", "frame-review.webp", "moving-vehicle-summary.csv", "traffic-overhead.webp", "road-interchange.webp", "landing.js", "style.css", "job-link.js", "guide.html"):
         shutil.copyfile(ROOT / "web/dist" / name, website / name)
+    # The separately hosted landing page launches the workspace on the visitor's machine.
+    landing = website / "index.html"
+    landing.write_text(landing.read_text(encoding="utf-8").replace('href="/login"', 'href="http://127.0.0.1:8000/login"'), encoding="utf-8")
     shutil.copytree(ROOT / "web/dist/fonts", website / "fonts", dirs_exist_ok=True)
     with ZipFile(out / "egoprop-extension.zip", "w", ZIP_DEFLATED) as archive:
         for path in sorted((ROOT / "extension").iterdir()):
