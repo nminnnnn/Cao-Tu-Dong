@@ -1,0 +1,62 @@
+[
+  {
+    "object_id": "car",
+    "frame_id": "f0",
+    "center_x": 664020.0,
+    "center_y": 3998005.0,
+    "center_z": 601.0,
+    "dimension_length": 4.5,
+    "dimension_width": 1.9,
+    "dimension_height": 1.6,
+    "yaw": 2.9670597283903604,
+    "coordinate_frame": "global",
+    "source": "manual",
+    "category": "vehicle",
+    "timestamp": 1000.0
+  },
+  {
+    "object_id": "car",
+    "frame_id": "f1",
+    "center_x": 664017.3333333334,
+    "center_y": 3998000.0,
+    "center_z": 601.0,
+    "dimension_length": 4.5,
+    "dimension_width": 1.9,
+    "dimension_height": 1.6,
+    "yaw": 2.443460952792061,
+    "coordinate_frame": "global",
+    "source": "interpolation",
+    "category": "vehicle",
+    "timestamp": 1000.5
+  },
+  {
+    "object_id": "car",
+    "frame_id": "f2",
+    "center_x": 664016.2495791138,
+    "center_y": 3998002.178511302,
+    "center_z": 601.0,
+    "dimension_length": 4.5,
+    "dimension_width": 1.9,
+    "dimension_height": 1.6,
+    "yaw": 2.7052603405912112,
+    "coordinate_frame": "global",
+    "source": "interpolation",
+    "category": "vehicle",
+    "timestamp": 1001.0
+  },
+  {
+    "object_id": "car",
+    "frame_id": "f3",
+    "center_x": 664020.0,
+    "center_y": 3998005.0,
+    "center_z": 601.0,
+    "dimension_length": 4.5,
+    "dimension_width": 1.9,
+    "dimension_height": 1.6,
+    "yaw": 2.9670597283903604,
+    "coordinate_frame": "global",
+    "source": "manual",
+    "category": "vehicle",
+    "timestamp": 1001.5
+  }
+]

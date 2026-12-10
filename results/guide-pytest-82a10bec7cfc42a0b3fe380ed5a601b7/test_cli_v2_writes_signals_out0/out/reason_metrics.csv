@@ -1,0 +1,13 @@
+category,method,gap_s,threshold,reason,n_flagged,precision_pct,share_of_wrong_pct,only_this_reason_wrong
+all,B,2.0,strict,motion_mismatch,6,100.0,100.0,0
+all,B,2.0,strict,point_misfit,6,100.0,100.0,0
+all,C,2.0,strict,motion_mismatch,2,0.0,,0
+vehicle,B,2.0,strict,motion_mismatch,6,100.0,100.0,0
+vehicle,B,2.0,strict,point_misfit,6,100.0,100.0,0
+vehicle,C,2.0,strict,motion_mismatch,2,0.0,,0
+all,B,2.0,loose,motion_mismatch,6,100.0,100.0,0
+all,B,2.0,loose,point_misfit,6,100.0,100.0,0
+all,C,2.0,loose,motion_mismatch,2,0.0,,0
+vehicle,B,2.0,loose,motion_mismatch,6,100.0,100.0,0
+vehicle,B,2.0,loose,point_misfit,6,100.0,100.0,0
+vehicle,C,2.0,loose,motion_mismatch,2,0.0,,0

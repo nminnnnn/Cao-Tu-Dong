@@ -2,10 +2,11 @@ data/*
 !data/.gitkeep
 !data/README.md
 
-results/*
-!results/.gitkeep
-# !results/manual_baseline.csv
-# !results/user_test.csv
+# Local browser data, dependencies and temporary session state
+results/**/node_modules/
+results/**/edge-extension-profile/
+results/**/state/
+results/egoprop-local/
 __pycache__/
 *.py[cod]
 .venv/

@@ -1,0 +1,29 @@
+{
+  "scene": "ego-stationary",
+  "dataset": "OpenScene v1.1 Mini",
+  "log": "2021.06.28.16.29.11_veh-38_01415_01821",
+  "object_id": "c9d09ed9289659c3",
+  "sample_range": [
+    0,
+    40
+  ],
+  "log_frame_range": [
+    0,
+    40
+  ],
+  "box_frame": "ego",
+  "points_frame": "ego",
+  "points_frame_source": "detected",
+  "points_in_boxes_all_clips": {
+    "ego": 3121698,
+    "lidar": 3121698
+  },
+  "checks": {
+    "target_drift_m_boxes_in_ego": 38.23414699213748,
+    "target_drift_m_boxes_in_lidar": 38.23414699213748,
+    "ego_heading_change_deg": 0.0010251358805039557,
+    "target_points_min": 32
+  },
+  "git_commit": "e57b4b3",
+  "time_utc": "2026-12-06T06:27:09.236242+00:00"
+}

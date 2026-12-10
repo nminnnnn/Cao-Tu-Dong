@@ -1,0 +1,13 @@
+category,gap_s,method,level,threshold,n_boxes,n_missing_gt,n_pass,pass_rate,mean_center_error_m
+all,2.0,B,red,strict,6,0,0,0.0,2.1999999999999997
+all,2.0,B,red,loose,6,0,0,0.0,2.1999999999999997
+all,2.0,C,green,strict,4,0,4,1.0,0.0
+all,2.0,C,green,loose,4,0,4,1.0,0.0
+all,2.0,C,yellow,strict,2,0,2,1.0,0.0
+all,2.0,C,yellow,loose,2,0,2,1.0,0.0
+vehicle,2.0,B,red,strict,6,0,0,0.0,2.1999999999999997
+vehicle,2.0,B,red,loose,6,0,0,0.0,2.1999999999999997
+vehicle,2.0,C,green,strict,4,0,4,1.0,0.0
+vehicle,2.0,C,green,loose,4,0,4,1.0,0.0
+vehicle,2.0,C,yellow,strict,2,0,2,1.0,0.0
+vehicle,2.0,C,yellow,loose,2,0,2,1.0,0.0

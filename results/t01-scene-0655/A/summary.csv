@@ -1,0 +1,7 @@
+level,group,n_objects,n_boxes,n_hand_drawn,n_auto_ok,n_needs_edit,n_missing,no_draw_no_edit_rate,mean_center_error_m,mean_yaw_error_deg,mean_iou_3d,n_ghost_boxes,mean_dimension_cv
+strict,all,1,6,1,0,5,0,0.0,12.174898675434923,0.21750921328604705,0.023913607321396222,0,0.0
+strict,stationary,1,6,1,0,5,0,0.0,12.174898675434923,0.21750921328604705,0.023913607321396222,0,0.0
+strict,moving,0,0,0,0,0,0,,,,,0,
+loose,all,1,6,1,0,5,0,0.0,12.174898675434923,0.21750921328604705,0.023913607321396222,0,0.0
+loose,stationary,1,6,1,0,5,0,0.0,12.174898675434923,0.21750921328604705,0.023913607321396222,0,0.0
+loose,moving,0,0,0,0,0,0,,,,,0,

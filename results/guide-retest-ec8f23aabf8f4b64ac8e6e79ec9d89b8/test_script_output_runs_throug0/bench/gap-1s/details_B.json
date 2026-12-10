@@ -1,0 +1,113 @@
+{
+  "boxes": [
+    {
+      "object_id": "car",
+      "frame_id": "f0",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f1",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.0,
+      "yaw_error_deg": 0.0,
+      "iou_3d": 0.9999999997775456,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f2",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f3",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "walker",
+      "frame_id": "f0",
+      "motion": "stationary",
+      "category": "pedestrian",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "walker",
+      "frame_id": "f1",
+      "motion": "stationary",
+      "category": "pedestrian",
+      "status": "predicted",
+      "center_error_m": 0.0,
+      "yaw_error_deg": 0.0,
+      "iou_3d": 0.9999999996627547,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "walker",
+      "frame_id": "f2",
+      "motion": "stationary",
+      "category": "pedestrian",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "walker",
+      "frame_id": "f3",
+      "motion": "stationary",
+      "category": "pedestrian",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    }
+  ],
+  "ghosts": [],
+  "dimension_cv": {
+    "car": 0.0,
+    "walker": 0.0
+  },
+  "lifecycle": {
+    "car": [
+      0,
+      0
+    ],
+    "walker": [
+      0,
+      0
+    ]
+  }
+}

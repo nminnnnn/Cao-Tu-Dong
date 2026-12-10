@@ -1,0 +1,70 @@
+{
+  "c_algorithm": "pchip_template",
+  "methods": [
+    "A",
+    "baseline",
+    "B",
+    "C"
+  ],
+  "manifest": "D:\\Vinuni\\tuat-thinh\\results\\guide-pytest-82a10bec7cfc42a0b3fe380ed5a601b7\\test_script_output_runs_throug0\\out\\turn\\manifest.json",
+  "sequence": null,
+  "frame_range": [
+    "f0",
+    "f3"
+  ],
+  "timestamp_range_s": [
+    1000.0,
+    1001.5
+  ],
+  "gt": "D:\\Vinuni\\tuat-thinh\\results\\guide-pytest-82a10bec7cfc42a0b3fe380ed5a601b7\\test_script_output_runs_throug0\\out\\turn\\scene_gt.json",
+  "keyframes": null,
+  "config": {
+    "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_category_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle",
+      "pedestrian",
+      "bicycle"
+    ],
+    "regular_category_prefixes": [
+      "vehicle",
+      "movable_object",
+      "static_object",
+      "animal",
+      "traffic_cone",
+      "barrier",
+      "czone_sign",
+      "generic_object"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "frame_period_s": 0.5
+  },
+  "git_commit": "2f24cc4",
+  "time_utc": "2026-12-10T14:56:29.506705+00:00",
+  "seconds": 0.19120479999946838,
+  "benchmark": true,
+  "dimensions_policy": "first keyframe per track",
+  "lifecycle_policy": "first to last keyframe only"
+}

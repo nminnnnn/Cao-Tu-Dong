@@ -1,0 +1,570 @@
+{
+  "boxes": [
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "a1ecc6a16c2f5b5e",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "1c295a44b8d856d0",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.8975380629748421,
+      "yaw_error_deg": 0.44049506443576936,
+      "iou_3d": 0.5571617783971077,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "93141bb128bd5a34",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.5284216014221799,
+      "yaw_error_deg": 0.29707827771446255,
+      "iou_3d": 0.462550064117254,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "b53db7bbc74956ed",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 2.0027601987253902,
+      "yaw_error_deg": 0.5160386901270609,
+      "iou_3d": 0.28247351351429384,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "1aabc43f2a7453f1",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 2.2023153515389753,
+      "yaw_error_deg": 0.461245350290246,
+      "iou_3d": 0.25287831089736595,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "facbbc93a1925184",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 2.0847633133607744,
+      "yaw_error_deg": 0.6902696031772371,
+      "iou_3d": 0.2402760918921957,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "8470627d628e55f6",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.6969932124994072,
+      "yaw_error_deg": 0.9708760839137893,
+      "iou_3d": 0.2976543476282682,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "b5c2d13e8d5c517a",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.9797700154645951,
+      "yaw_error_deg": 0.6298136104292397,
+      "iou_3d": 0.48616893476917306,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "51ab6f367130574d",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "54580876ee835959",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.787495596486696,
+      "yaw_error_deg": 0.23080272601096993,
+      "iou_3d": 0.653688086654667,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "2b65a8a29c455d00",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.316953839837143,
+      "yaw_error_deg": 0.022367645900652485,
+      "iou_3d": 0.5072957110785812,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "803569f800575929",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.5831791033413158,
+      "yaw_error_deg": 0.33675211844956704,
+      "iou_3d": 0.43646469514539116,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "3257b4f1ac7e5b62",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.6510010406212974,
+      "yaw_error_deg": 0.15674140450353388,
+      "iou_3d": 0.4134282764010215,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "58b6d3046d18508e",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.4745861564682459,
+      "yaw_error_deg": 0.15393959511205324,
+      "iou_3d": 0.4673123210505644,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "a227effbc53d5fda",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.1485358187230725,
+      "yaw_error_deg": 0.2434179277627984,
+      "iou_3d": 0.5336543538517844,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "701c95bcdaa65c14",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.6820537940671679,
+      "yaw_error_deg": 0.33844500632204005,
+      "iou_3d": 0.6698151979508656,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "9f0193389f8a520c",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "e97c894325275d97",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.5626286908370925,
+      "yaw_error_deg": 0.4527174417814401,
+      "iou_3d": 0.6938559920988753,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "c9968e9ec0135b9d",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.9231612941303069,
+      "yaw_error_deg": 0.019073631414933755,
+      "iou_3d": 0.5619763923253036,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "8723bbb08b8e5cc8",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.1776923759603364,
+      "yaw_error_deg": 0.04956075083839089,
+      "iou_3d": 0.501209636788507,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "4ac092ec1bee5e7a",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.2384053545373181,
+      "yaw_error_deg": 0.5873878946432778,
+      "iou_3d": 0.514865232693741,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "16d91cca61e15352",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 1.1788003841048131,
+      "yaw_error_deg": 0.31210769968769686,
+      "iou_3d": 0.5198059731497804,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "13a3add20da7503f",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.8790347483037932,
+      "yaw_error_deg": 0.0036501179442599246,
+      "iou_3d": 0.6044089049509739,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "4ead44db2ea5571f",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.45702513376508097,
+      "yaw_error_deg": 0.17496865868881864,
+      "iou_3d": 0.7186991844332563,
+      "ok": {
+        "strict": false,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "6bbc2703f0ca53a4",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "34369dd45b885ef6",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.013506745644568097,
+      "yaw_error_deg": 0.1998479579614101,
+      "iou_3d": 0.8916509919376638,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "313c40f4923c5d1d",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.013908785410770176,
+      "yaw_error_deg": 0.2707950729058418,
+      "iou_3d": 0.8834233129133366,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "77f5385862e158ed",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.02221451603588273,
+      "yaw_error_deg": 0.06835851614783499,
+      "iou_3d": 0.8864023757065227,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "9794539f811a55fb",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.027949272077878166,
+      "yaw_error_deg": 0.05232584737063441,
+      "iou_3d": 0.8629450476222164,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "b31bda9b53875605",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.02255161854411227,
+      "yaw_error_deg": 0.2781170460269951,
+      "iou_3d": 0.8503813730816835,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "e3d1d457f65259d4",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.01726824219389022,
+      "yaw_error_deg": 0.20962174814723677,
+      "iou_3d": 0.8648642201685335,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "5f9acf20f205547b",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.018285639856693257,
+      "yaw_error_deg": 0.387596850585572,
+      "iou_3d": 0.8556016235195529,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "d9f1d674809a5e6f",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "67e50df6e7ee519f",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.0766441065189856,
+      "yaw_error_deg": 0.2886974132463607,
+      "iou_3d": 0.8825487444808875,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "efc3af92e6e75417",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.1479738102427882,
+      "yaw_error_deg": 0.07728261195043619,
+      "iou_3d": 0.8627100921493864,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "4cb9d8e13eaa5acb",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.21175586685653858,
+      "yaw_error_deg": 0.1346552406631598,
+      "iou_3d": 0.8248369168412077,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "d9d22c5786985eda",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.17855038094732456,
+      "yaw_error_deg": 0.1973049005598743,
+      "iou_3d": 0.856598320689305,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "9d220ed203f55e9b",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.15325416921739182,
+      "yaw_error_deg": 0.2909169934609269,
+      "iou_3d": 0.8472479278138878,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "b4772f4d01ad505a",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.09479324707913636,
+      "yaw_error_deg": 0.738139042954714,
+      "iou_3d": 0.8522316511516711,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "c89573b25c8d57ac",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "predicted",
+      "center_error_m": 0.04241268751595562,
+      "yaw_error_deg": 0.12859281093737304,
+      "iou_3d": 0.8660183186500273,
+      "ok": {
+        "strict": true,
+        "loose": true
+      }
+    },
+    {
+      "object_id": "b3ac1610e15b54fa",
+      "frame_id": "3afa6c583f305337",
+      "motion": "stationary",
+      "category": "vehicle",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    }
+  ],
+  "ghosts": [],
+  "dimension_cv": {
+    "b3ac1610e15b54fa": 0.0
+  },
+  "lifecycle": {
+    "b3ac1610e15b54fa": [
+      0,
+      0
+    ]
+  }
+}

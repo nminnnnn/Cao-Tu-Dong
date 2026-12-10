@@ -1,0 +1,16 @@
+{
+  "scene": "scene-0655",
+  "sample_range": [
+    0,
+    40
+  ],
+  "methods": [
+    "A",
+    "B"
+  ],
+  "dataset": "v1.0-mini",
+  "config_version": 1,
+  "git_commit": "1593af9",
+  "time_utc": "2026-12-03T07:51:42.425078+00:00",
+  "seconds": 0.9916299000033177
+}

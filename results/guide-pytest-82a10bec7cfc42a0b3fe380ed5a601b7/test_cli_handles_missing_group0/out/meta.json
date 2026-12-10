@@ -1,0 +1,61 @@
+{
+  "clips": [
+    "clip0"
+  ],
+  "input": "D:\\Vinuni\\tuat-thinh\\results\\guide-pytest-82a10bec7cfc42a0b3fe380ed5a601b7\\test_cli_handles_missing_group0\\in",
+  "methods": [
+    "A",
+    "baseline",
+    "B",
+    "C"
+  ],
+  "config": {
+    "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_category_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle",
+      "pedestrian",
+      "bicycle"
+    ],
+    "regular_category_prefixes": [
+      "vehicle",
+      "movable_object",
+      "static_object",
+      "animal",
+      "traffic_cone",
+      "barrier",
+      "czone_sign",
+      "generic_object"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "frame_period_s": 0.5
+  },
+  "sensitivity_m": [
+    1.0,
+    2.0
+  ],
+  "git_commit": "2f24cc4",
+  "time_utc": "2026-12-10T14:56:52.435244+00:00"
+}

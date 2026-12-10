@@ -1,0 +1,2 @@
+results/openscene-pchip-template/*/bev.html filter=lfs diff=lfs merge=lfs -text
+results/openscene-pchip-template/*/cvat/C/pointcloud.zip filter=lfs diff=lfs merge=lfs -text

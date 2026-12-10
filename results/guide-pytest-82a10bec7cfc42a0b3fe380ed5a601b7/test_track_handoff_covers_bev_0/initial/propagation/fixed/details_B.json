@@ -1,0 +1,75 @@
+{
+  "boxes": [
+    {
+      "object_id": "car",
+      "frame_id": "f0",
+      "motion": "moving",
+      "category": "vehicle.car",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f1",
+      "motion": "moving",
+      "category": "vehicle.car",
+      "status": "predicted",
+      "center_error_m": 1.0,
+      "yaw_error_deg": 0.0,
+      "iou_3d": 0.6,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f2",
+      "motion": "moving",
+      "category": "vehicle.car",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f3",
+      "motion": "moving",
+      "category": "vehicle.car",
+      "status": "predicted",
+      "center_error_m": 1.0,
+      "yaw_error_deg": 0.0,
+      "iou_3d": 0.6,
+      "ok": {
+        "strict": false,
+        "loose": false
+      }
+    },
+    {
+      "object_id": "car",
+      "frame_id": "f4",
+      "motion": "moving",
+      "category": "vehicle.car",
+      "status": "keyframe",
+      "center_error_m": null,
+      "yaw_error_deg": null,
+      "iou_3d": null,
+      "ok": {}
+    }
+  ],
+  "ghosts": [],
+  "dimension_cv": {
+    "car": 0.0
+  },
+  "lifecycle": {
+    "car": [
+      0,
+      0
+    ]
+  }
+}

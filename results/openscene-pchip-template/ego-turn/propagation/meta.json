@@ -1,0 +1,70 @@
+{
+  "c_algorithm": "pchip_template",
+  "methods": [
+    "A",
+    "baseline",
+    "B",
+    "C"
+  ],
+  "manifest": "D:\\Vinuni\\tuat-thinh\\results\\openscene\\ego-turn\\manifest.json",
+  "sequence": null,
+  "frame_range": [
+    "69058dcfcfd95f75",
+    "f0027f0be7c75e5f"
+  ],
+  "timestamp_range_s": [
+    1624899463.79972,
+    1624899483.799856
+  ],
+  "gt": "D:\\Vinuni\\tuat-thinh\\results\\openscene\\ego-turn\\gt.json",
+  "keyframes": "results/openscene-pchip-template/ego-turn/propagation/fixed/keyframe_boxes.json",
+  "config": {
+    "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_category_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle",
+      "pedestrian",
+      "bicycle"
+    ],
+    "regular_category_prefixes": [
+      "vehicle",
+      "movable_object",
+      "static_object",
+      "animal",
+      "traffic_cone",
+      "barrier",
+      "czone_sign",
+      "generic_object"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "frame_period_s": 0.5
+  },
+  "git_commit": "d71f83d",
+  "time_utc": "2026-12-08T14:06:57.162634+00:00",
+  "seconds": 0.7244803999783471,
+  "benchmark": false,
+  "dimensions_policy": "first keyframe per track",
+  "lifecycle_policy": "first to last keyframe only"
+}

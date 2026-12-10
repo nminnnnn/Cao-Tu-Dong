@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EgoProp 3D · LiDAR Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1017;--panel:#141b25;--line:#273140;--text:#e8eef6;--muted:#94a3b8;--mint:#64e6b6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 'Segoe UI',system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:var(--text);background:#1b2533;border:1px solid var(--line);border-radius:9px;padding:8px 12px;transition:background .15s}button:hover:not(:disabled){background:#293548;border-color:#586a83}button:disabled{opacity:.3;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}input[type=range]{accent-color:var(--mint);cursor:pointer;min-width:0}input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;margin:0;flex-shrink:0}select,input[type=number]{color:var(--text);background:#101720;border:1px solid var(--line);border-radius:7px;padding:6px 8px}small,.muted{color:var(--muted)}[hidden]{display:none!important}
+main{height:100dvh;min-height:600px;max-width:1920px;margin:auto;padding:20px 24px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}header,.brand,.header-right{display:flex;align-items:center;gap:12px}header{justify-content:space-between}.brandmark{width:42px;height:42px;border:1px solid #4e796e;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#243b3b,#192329);color:var(--mint)}.brandmark svg{width:25px;height:25px}h1{font-size:20px;line-height:1.2;letter-spacing:-.6px;margin:0}.brand p{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:4px 0 0}#scene{font-size:13px;color:#c2cfdf}.offline{font-size:11px;color:#a3b7ad;border:1px solid #2c443e;border-radius:20px;padding:5px 10px;white-space:nowrap}.offline:before{content:'';display:inline-block;width:6px;height:6px;background:var(--mint);border-radius:50%;margin-right:7px}
+.workspace{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;min-height:0}.sidebar{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:auto;scrollbar-width:thin}.section{padding:18px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.eyebrow{color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.8px;margin:0 0 12px}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.section-heading .eyebrow{margin-bottom:0}.counter{font-size:10px;color:var(--mint);background:#203d35;padding:2px 7px;border-radius:6px}.presets{display:flex;gap:6px;margin:14px 0 10px}.presets button{flex:1;font-size:11px;padding:6px}.layer{display:flex;align-items:center;gap:10px;padding:9px 8px;border:1px solid transparent;border-radius:8px;cursor:pointer;margin:3px -8px}.layer:hover{background:#1c2735}.layer:has(input:checked){background:#1b2930;border-color:#314b4a}.layer.disabled{opacity:.4}.swatch{width:18px;height:3px;border-radius:2px;background:var(--layer);flex-shrink:0}.layer-name{flex:1;font-size:12px}.layer-code{color:var(--layer);font-size:10px;font-weight:700}.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:12px;margin:12px 0}.toggle-copy{display:flex;flex-direction:column;gap:2px}.toggle small{font-size:10px}.range-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}.range-full{width:100%;margin:0}.segmented{display:flex;padding:3px;background:#0e141e;border:1px solid var(--line);border-radius:9px;gap:3px}.segmented button{flex:1;border:0;background:transparent;font-size:11px;padding:7px 5px}.segmented button[aria-pressed=true]{background:#2a3e42;color:var(--mint)}.zoom-row{display:flex;gap:10px;align-items:center;margin-top:14px}.zoom-row input{width:100%}.zoom-row output{min-width:39px;font-size:11px;text-align:right}.full-button{width:100%;font-size:12px;margin-top:12px}.info-line{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-top:8px}.info-line strong{font-weight:500;color:#d1dce9}.token{font:10px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:#9eafc3;white-space:pre-wrap}details summary{cursor:pointer;font-size:11px;color:var(--muted)}.keyboard{font-size:10px;color:#7e91a9;margin:14px 0 0}kbd{border:1px solid #39465a;border-bottom-width:2px;border-radius:4px;padding:1px 4px;color:#aebdd0;font:10px system-ui}
+.stage{position:relative;min-width:0;min-height:0;background:#0a111a;border:1px solid var(--line);border-radius:15px;overflow:hidden}.stage-top{position:absolute;z-index:1;top:16px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}.stage-title{font-size:10px;letter-spacing:1.7px;color:#8197b3;font-weight:600}.stage-title b{color:#c8d5e7;display:block;letter-spacing:0;font-size:13px;font-weight:500;margin-top:3px}.frame-badge{align-self:start;font-size:11px;color:#b5c5da;padding:6px 10px;border-radius:7px;background:#101d2ddd;border:1px solid #2c415b}.frame-badge.key{background:#17392eeb;border-color:#2b6952;color:#9bf0cd}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas.dragging{cursor:grabbing}.stage-bottom{pointer-events:none;position:absolute;bottom:14px;left:18px;right:18px;display:flex;align-items:end;justify-content:space-between;gap:10px}.gesture-hint{font-size:10px;color:#9db0c6;background:#0b1420d9;padding:6px 9px;border-radius:6px}.scale-indicator{color:#a9bed6;font:10px ui-monospace,monospace;text-align:center;min-width:20px}.scale-indicator:before{content:'';display:block;border:1px solid #6d829d;border-top:0;height:5px;margin-bottom:3px}.stage-warning{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);color:#f2c77d;background:#342b1de8;border:1px solid #76603a;padding:7px 12px;border-radius:8px;font-size:11px;white-space:nowrap;pointer-events:none}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:radial-gradient(ellipse at center,#192c38,#0b121c 70%);z-index:4}.empty h2{font-size:22px;font-weight:500;letter-spacing:-.6px;margin:0 0 10px}.empty p{color:var(--muted);max-width:360px;margin:0 auto 20px;font-size:13px}.upload{display:inline-block;justify-self:center;border-radius:9px;background:var(--mint);color:#10231b;font-weight:600;padding:10px 18px;cursor:pointer}.empty .error{color:#edb089;margin-top:12px;font-size:12px}
+.timeline{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px}.playback{display:flex;align-items:center;gap:6px}.icon-button{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:15px}.play{background:var(--mint);color:#102c21;border-color:var(--mint);width:40px;height:40px}.play:hover:not(:disabled){background:#9af2d1;border-color:#9af2d1}.timeline-main{min-width:0}.timeline-labels{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:3px}.timeline-labels strong{color:#d4e0ef;font-size:12px;font-weight:500}.track-range{position:relative;padding-bottom:11px}#slider{width:100%;margin:5px 0;position:relative;z-index:1;background:transparent}.keyframe-ticks{position:absolute;left:8px;right:8px;height:6px;bottom:2px;pointer-events:none}.tick{position:absolute;width:3px;height:5px;border-radius:2px;background:#658977;transform:translateX(-50%)}.timeline-end{display:flex;gap:14px;align-items:center}.jump-label{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:7px}#frameInput{width:60px;font-size:12px}.timeline-end select{font-size:11px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:1050px){main{padding:14px;gap:12px}.workspace{grid-template-columns:228px minmax(0,1fr);gap:12px}.section{padding:14px}.timeline{gap:12px;padding:12px}.keyboard{display:none}.header-right{gap:10px}}
+@media(max-width:720px){main{padding:10px;gap:10px;min-height:720px}.brand p{font-size:9px}h1{font-size:18px}.brandmark{width:34px;height:34px}.header-right{flex-direction:column;align-items:end;gap:2px}#scene{font-size:11px}.offline{font-size:9px;padding:3px 7px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) 224px;gap:10px}.stage{grid-row:1}.sidebar{grid-row:2;display:flex;overflow:auto}.section{flex:0 0 210px;border-bottom:0;border-right:1px solid var(--line);padding:12px}.section:last-child{display:none}.layer{padding:4px 8px;margin:0 -6px}.layer-name{font-size:11px}.presets{margin:8px 0 5px}.eyebrow{margin-bottom:6px}.toggle{margin:8px 0}.timeline{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px}.timeline-end{grid-column:1/-1;justify-content:space-between}.stage-top{top:12px;left:12px;right:12px}.stage-bottom{left:12px;right:12px}.gesture-hint{font-size:9px}.stage-warning{font-size:10px;max-width:95%;white-space:normal;text-align:center}.section-heading .counter{display:none}}
+.confidence-strip{display:flex;gap:1px;margin:4px 0}
+.confidence-strip span{flex:1;min-width:0;height:8px;background:#596776;border-radius:2px}
+.confidence-strip [data-level=green]{background:#64e6b6}
+.confidence-strip [data-level=yellow]{background:#e9bd56}
+.confidence-strip [data-level=red]{background:#ed7777}
+.confidence-strip [aria-current=step]{outline:2px solid white;z-index:1}
+.confidence-caption{color:var(--muted);font-size:11px}
+</style></head><body>
+<main>
+<header><div class="brand"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v10"/></svg></div><div><h1>EgoProp <span style="color:var(--mint)">3D</span></h1><p>LiDAR review studio</p></div></div><div class="header-right"><span id="scene">LiDAR · Bird’s-eye view</span><span class="offline">Offline workspace</span></div></header>
+<div class="workspace">
+<aside class="sidebar" aria-label="Điều khiển hiển thị">
+<section class="section"><div class="section-heading"><h2 class="eyebrow">So sánh cuboid</h2><span id="layerCount" class="counter">—</span></div><div class="presets"><button id="compare" title="Chỉ hiện phương pháp C và nhãn chuẩn">C + GT</button><button id="showAll">Tất cả</button></div><div id="layerList"></div><label class="toggle" id="editControl" hidden>Sửa box C<input type="checkbox" id="editC"></label>
+<div id="correctionFiles" hidden>
+<label id="yawControl" hidden>Chỉnh hướng so với box gốc (°) <input id="yawDelta" type="number" step="any" style="width:7em"></label>
+<button id="saveCorrection" disabled>Lưu bản sửa</button>
+<button id="openCorrection">Mở bản sửa</button>
+<input id="correctionFile" type="file" accept=".json" hidden>
+<small id="fileStatus" role="status"></small>
+</div></section>
+<section class="section"><h2 class="eyebrow">Góc nhìn</h2><div class="segmented"><button id="focusTarget" aria-pressed="true" title="Cận cảnh vật thể · phím 1">Cận cảnh vật</button><button id="focusScene" aria-pressed="false" title="Toàn cảnh · phím 2">Toàn cảnh</button></div><input class="sr-only" type="checkbox" id="closeup" checked tabindex="-1" aria-label="Cận cảnh vật thể"><div class="zoom-row"><input id="zoom" aria-label="Thu phóng" type="range" min="25" max="800" step="1" value="100"><output id="zoomValue" for="zoom">100%</output></div><button id="resetView" class="full-button" title="Căn lại góc nhìn · phím F">↗ Căn lại góc nhìn</button></section>
+<section class="section"><h2 class="eyebrow">Point cloud</h2><label class="toggle"><span class="toggle-copy">Điểm trong box GT<small>Màu hồng · <span id="vehicleCount">0</span> điểm</small></span><input id="vehicle" type="checkbox" checked></label><label class="toggle"><span class="toggle-copy">Điểm từ frame trước<small>Căn theo GT · <span id="historyCount">0</span> điểm</small></span><input type="checkbox" id="history" checked></label><div class="range-label"><span>Độ sáng nền điểm</span><span id="opacityValue">65%</span></div><input id="pointOpacity" class="range-full" aria-label="Độ sáng point cloud" type="range" min="10" max="100" value="65"></section>
+<section class="section"><h2 class="eyebrow">Frame hiện tại</h2><div class="info-line"><span class="muted">Điểm LiDAR</span><strong id="pointCount">—</strong></div><div class="info-line"><span class="muted">Loại frame</span><strong id="frameType">—</strong></div><div class="info-line"><span class="muted">Hệ hiển thị</span><strong>LiDAR frame đầu</strong></div><details style="margin-top:14px"><summary>Định danh dữ liệu</summary><p id="detail" class="token"></p></details><p class="keyboard"><kbd>←</kbd> <kbd>→</kbd> Chuyển frame<br><kbd>Space</kbd> Phát / dừng · <kbd>F</kbd> Căn lại</p></section>
+</aside>
+<section class="stage" aria-label="Vùng xem LiDAR"><div class="stage-top"><div class="stage-title">BIRD’S-EYE VIEW<b id="viewTitle">Cận cảnh vật thể</b></div><span id="status" class="frame-badge" aria-live="polite">Chờ dữ liệu</span></div><canvas title="Kéo chuột để di chuyển. Cuộn để thu phóng." aria-label="Point cloud LiDAR và cuboid từ trên xuống"></canvas><div id="noReturns" class="stage-warning" hidden>Không có điểm LiDAR trong box GT ở frame này</div><div class="stage-bottom"><span class="gesture-hint">Kéo để di chuyển &nbsp;·&nbsp; Cuộn để zoom</span><span id="scaleBar" class="scale-indicator">5 m</span></div><div id="emptyState" class="empty"><h2>Mở không gian LiDAR của bạn</h2><p>Chọn bản demo đã có dữ liệu để xem point cloud, so sánh cuboid và duyệt các frame.</p><label class="upload" for="openDemo">Chọn file demo HTML</label><input id="openDemo" class="sr-only" type="file" accept=".html,.htm"><div id="loadError" class="error" role="alert"></div></div></section>
+</div>
+<footer class="timeline" aria-label="Timeline"><div class="playback"><button id="prev" class="icon-button" title="Frame trước · ←" aria-label="Frame trước" disabled>‹</button><button id="play" class="icon-button play" title="Phát / dừng · Space" aria-label="Phát" aria-pressed="false" disabled>▶</button><button id="next" class="icon-button" title="Frame tiếp · →" aria-label="Frame tiếp" disabled>›</button></div><div class="timeline-main"><div class="timeline-labels"><strong id="timelineTitle">Chưa có dữ liệu</strong><span id="frameTotal">—</span></div><div class="track-range"><input type="range" aria-label="Chọn frame" id="slider" min="0" max="0" value="0" disabled><div id="keyframeTicks" class="keyframe-ticks"></div></div><div class="timeline-labels"><span id="rangeStart">—</span><span>Vạch xanh · Keyframe</span><span id="rangeEnd">—</span></div>
+<div id="confidencePanel" hidden>
+  <div class="confidence-strip" id="confidenceStrip" role="list" aria-label="Độ tin cậy theo sample"></div>
+  <div class="confidence-caption" id="confidenceCaption"></div>
+  <label class="confidence-caption">Cảnh báo theo phương pháp <select id="confidenceMethod"></select></label>
+</div></div><div class="timeline-end"><label class="jump-label">Frame <input id="frameInput" aria-label="Đến frame" type="number" min="0" value="0" disabled></label><button id="nextKeyframe" title="Đến keyframe tiếp theo" disabled>Keyframe ›</button><select id="speed" aria-label="Tốc độ phát"><option value="1">1 frame / s</option><option value="2" selected>2 frame / s</option><option value="4">4 frame / s</option></select></div></footer>
+</main>
+<script id="dataset" type="application/json">{"meta": {"scene": "turn", "dataset": "OpenScene v1.1 Mini", "log": "test", "object_id": "car", "sample_range": [0, 3], "log_frame_range": [0, 3], "box_frame": "ego", "points_frame": "ego", "points_frame_source": "detected", "points_in_boxes_all_clips": {"ego": 400, "lidar": 0}, "checks": {"target_drift_m_boxes_in_ego": 0.0, "target_drift_m_boxes_in_lidar": 16.867127793433, "ego_heading_change_deg": 90.00000000000001, "target_points_min": 50}, "git_commit": "28aea95", "time_utc": "2026-12-10T10:42:36.351665+00:00", "bev_xy_from_global_xy": [[1.0, 0.0], [0.0, 1.0]], "c_algorithm": "pchip_template", "confidence_algorithm": "T15 v2 (f422f39)"}, "target": "car", "frames": [{"sample": 0, "token": "f0", "keyframe": true, "boxes": {"GT": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "A": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "baseline": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "B": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "C": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]]}, "vehicleIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], "ego": {"xy": [0.0, 0.0], "yaw": 0.0}, "historyXY": [], "xy": "/pmcQWzErUANDa1BkFKHQK99nEHaI5dAS/6SQdeSmUAW2ZZByX29QK1uqEF2HYhAC9ilQV6yn0DFS6pBnE+QQBj5nEFS4adAdfiRQSq7oEDG45pBLBepQB2qmUFaN6NATpSfQU0PjUDa4aNBnLqZQO2qnUGPpqlAyoGVQWjgtECQGKtBmb6HQN+YpkGWwIhA92KlQT95rUAOKphBjdSyQABYo0E8iKxAiiWeQeo/q0DElqdBtM+EQKDqqkF+7JFALbugQSwIiUDr3aFB876YQOlZk0EJ5apA3gKgQVuLnkDq7KFBjQ+TQA+PlEGSFrtAn+OSQdsikkCSq5RBgDmQQMT2qEGZVYJAIeaWQU9op0Aqi5ZBWcCRQEAEn0FkhaNA2IqsQeaxi0Dw6axBfxCMQC2omEGJjKRAFZarQWj4hkAckKRBbDmgQH++nkGpy6xAI5KVQSrltEBV0qVB7KOXQJAWl0F2TKNAesyhQewEj0BUQZNBbnCvQMSZnEEEMpFANMmhQQp+ikCjBpdBOoKqQMRb90AJz3rA2VAAQS9ghMC9AgJBy/CIwGA/+EASR3vAO74BQc4fc8AXRPtAWlmBwPn/AkErRoPAMiIDQQDihsAWJgRBfIB+wB0xBUGR43zA9NMBQWuYhsDMJAJBdlZ9wNTDAEG9NnPA293+QEfFhMDrNP1Akq2FwDVR/UCdNIfAZg4EQf0Wg8CzefxAaM91wNT+AEETrH7AmFz5QPJVeMCVIfpAnTF9wHYrAEHpgYfAwcoCQRm3g8CDqANBQbd5wAgV9kAM5YHA9AYBQTM/gcA4pgBBOPqDwC9x/0BBF3/A3Ej6QFCbdsAjWQJBxuiCwLKi/kADAG7A/g4BQaVSd8DRygJBGcZ3wEIlAkHYkoTAyOkEQaCvgMBu2QBB0pF0wES6AkHICnzALYX/QGvsdMCpOv1Akrp/wABG+UCciHvAXD8DQZQEe8B40AJB7xt7wFFgAkEEF4TAKrEDQa8yhMCfHgNBeQaEwNPFAEEcjITAS/r9QDwJhsCnM/lA2f54wLB6/0BhVnzAlxIEQTVwgcA=", "yawC": 2.9670597283903604, "centerC": [664020.0, 3998005.0, 601.0]}, {"sample": 1, "token": "f1", "keyframe": false, "boxes": {"GT": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "A": [[21.619216786930338, 4.455141034442931], [26.05085167544894, 3.673724235035479], [26.380783213069662, 5.544858965557069], [21.94914832455106, 6.326275764964521]], "baseline": [[14.999085107119754, 0.7185299010016024], [18.446285101235844, -2.1740143429487944], [19.667581559624523, -0.7185299010016024], [16.220381565508433, 2.1740143429487944]], "B": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "C": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]]}, "vehicleIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], "ego": {"xy": [4.0, 0.0], "yaw": 0.0}, "historyXY": [[19.575191497802734, 5.430227279663086], [21.631372451782227, 4.228828430175781], [19.561368942260742, 4.723126411437988], [18.37416648864746, 4.799174785614014], [18.855998992919922, 5.921604633331299], [21.054040908813477, 4.253596305847168], [20.73048973083496, 4.990523338317871], [21.286996841430664, 4.50971794128418], [19.621627807617188, 5.246254920959473], [18.24631690979004, 5.0228471755981445], [19.361217498779297, 5.284078598022461], [19.20806312561035, 5.100506782531738], [19.94741439819336, 4.408117771148682], [20.485279083251953, 4.80402946472168], [19.708459854125977, 5.301581859588623], [18.688373565673828, 5.652393341064453], [21.386993408203125, 4.242016315460205], [20.824644088745117, 4.2735090255737305], [20.673322677612305, 5.421050548553467], [19.02053451538086, 5.588446140289307], [20.41796875, 5.391630172729492], [19.768329620361328, 5.3515520095825195], [20.94861602783203, 4.150354385375977], [21.36456298828125, 4.560118675231934], [20.091394424438477, 4.282247543334961], [20.23335838317871, 4.773309230804443], [18.418901443481445, 5.340458393096924], [20.001399993896484, 4.9545111656188965], [20.240680694580078, 4.595648288726807], [18.569852828979492, 5.846505165100098], [18.361143112182617, 4.5667548179626465], [18.58377456665039, 4.50701904296875], [21.12049102783203, 4.072948932647705], [18.862367630004883, 5.231482982635498], [18.817951202392578, 4.55472993850708], [19.8770751953125, 5.11003303527832], [21.567794799804688, 4.365466117858887], [21.614227294921875, 4.377013683319092], [19.082117080688477, 5.142155170440674], [21.44828224182129, 4.217823028564453], [20.57036590576172, 5.007009506225586], [19.843015670776367, 5.399860858917236], [18.69635581970215, 5.6529741287231445], [20.72770118713379, 4.738759994506836], [18.886016845703125, 5.103083610534668], [20.224842071533203, 4.469350814819336], [18.406898498535156, 5.482474327087402], [19.57508087158203, 4.537355422973633], [20.223243713378906, 4.327885627746582], [18.87824058532715, 5.328396797180176]], "xy": "/pmcQWzErUANDa1BkFKHQK99nEHaI5dAS/6SQdeSmUAW2ZZByX29QK1uqEF2HYhAC9ilQV6yn0DFS6pBnE+QQBj5nEFS4adAdviRQSq7oEDG45pBLBepQB2qmUFaN6NATpSfQU0PjUDa4aNBnLqZQO2qnUGPpqlAyoGVQWjgtECQGKtBmb6HQN+YpkGWwIhA92KlQT95rUAOKphBjdSyQABYo0E8iKxAiiWeQeo/q0DElqdBtM+EQKDqqkF+7JFALbugQSwIiUDr3aFB876YQOpZk0EJ5apA3gKgQVuLnkDq7KFBjQ+TQA6PlEGSFrtAoOOSQdsikkCSq5RBgDmQQMT2qEGZVYJAIeaWQU9op0Aqi5ZBWcCRQEAEn0FkhaNA2IqsQeaxi0Dw6axBfxCMQC2omEGJjKRAFZarQWj4hkAckKRBbDmgQH++nkGpy6xAJJKVQSrltEBV0qVB7KOXQJAWl0F2TKNAesyhQewEj0BUQZNBbnCvQMSZnEEEMpFANMmhQQp+ikCjBpdBOoKqQMRb90AJz3rA2FAAQS9ghMC9AgJBy/CIwGA/+EASR3vAPL4BQc4fc8AWRPtAWlmBwPr/AkErRoPAMiIDQQDihsAWJgRBfIB+wBwxBUGR43zA9NMBQWuYhsDMJAJBdlZ9wNTDAEG9NnPA293+QEfFhMDrNP1Akq2FwDZR/UCdNIfAZg4EQf0Wg8CyefxAaM91wNT+AEETrH7AmFz5QPJVeMCVIfpAnTF9wHYrAEHpgYfAwsoCQRm3g8CDqANBQbd5wAgV9kAM5YHA9AYBQTM/gcA4pgBBOPqDwC5x/0BBF3/A3Ej6QFCbdsAiWQJBxuiCwLKi/kADAG7A/g4BQaVSd8DRygJBGcZ3wEIlAkHYkoTAyOkEQaCvgMBu2QBB0pF0wES6AkHICnzALoX/QGvsdMCoOv1Akrp/wABG+UCciHvAXD8DQZQEe8B40AJB7xt7wFJgAkEEF4TAKrEDQa8yhMCfHgNBeQaEwNTFAEEcjITASvr9QDwJhsCoM/lA2f54wLB6/0BhVnzAmBIEQTVwgcA=", "yawC": 2.9670597283903604, "centerC": [664020.0, 3998005.0, 601.0], "confidence": {"A": {"level": "red", "reasons": ["ghost_suspect", "motion_mismatch"], "lidar_points": "0", "fit_shift_m": null, "motion_disagreement_m": 4.0, "center_shift_m": "4.0", "yaw_shift_deg": "0.0"}, "baseline": {"level": "red", "reasons": ["ghost_suspect", "motion_mismatch"], "lidar_points": "0", "fit_shift_m": null, "motion_disagreement_m": 5.666666666648405, "center_shift_m": "5.667", "yaw_shift_deg": "30.0"}, "B": {"level": "green", "reasons": [], "lidar_points": "50", "fit_shift_m": 2.550547587265193e-08, "motion_disagreement_m": 0.0, "center_shift_m": "0.0", "yaw_shift_deg": "0.0"}, "C": {"level": "green", "reasons": [], "lidar_points": "50", "fit_shift_m": 2.550547587265193e-08, "motion_disagreement_m": 0.0, "center_shift_m": "0.0", "yaw_shift_deg": "0.0"}}}, {"sample": 2, "token": "f2", "keyframe": false, "boxes": {"GT": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "A": [[17.308407232630998, 16.608928105793893], [20.994591431925073, 19.19002206949517], [19.904796202899888, 20.7464109538123], [16.218612003605813, 18.165316990111023]], "baseline": [[13.80889924429357, 2.268409993033856], [17.887284285970964, 0.3666278151795268], [18.690258983289823, 2.08861261093989], [14.61187394161243, 3.9903947887942195]], "B": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "C": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]]}, "vehicleIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], "ego": {"xy": [8.0, 1.0], "yaw": 0.7853981633974485}, "historyXY": [[19.575191497238823, 5.430227279694632], [21.63137245121832, 4.228828430207328], [19.56136894169683, 4.723126411469535], [18.37416648808355, 4.799174785645559], [18.85599899235601, 5.921604633362844], [21.054040908249565, 4.253596305878714], [20.73048973027105, 4.990523338349417], [21.286996840866756, 4.509717941315726], [19.62162780705328, 5.246254920991018], [18.246316909226127, 5.02284717562969], [19.36121749821539, 5.284078598054007], [19.20806312504644, 5.100506782563284], [19.947414397629448, 4.408117771180226], [20.485279082688045, 4.804029464753226], [19.708459853562065, 5.301581859620169], [18.68837356510992, 5.6523933410959994], [21.386993407639217, 4.242016315491751], [20.824644088181206, 4.273509025605275], [20.673322677048397, 5.421050548585011], [19.02053451481695, 5.588446140320852], [20.417968749436092, 5.3916301727610385], [19.76832961979742, 5.351552009614066], [20.948616027268123, 4.150354385407521], [21.36456298771734, 4.56011867526348], [20.09139442387457, 4.282247543366506], [20.2333583826148, 4.77330923083599], [18.418901442917534, 5.340458393128469], [20.001399993332573, 4.954511165650442], [20.24068069401617, 4.595648288758351], [18.56985282841558, 5.846505165131644], [18.36114311161871, 4.566754817994193], [18.58377456608648, 4.507019043000295], [21.12049102726812, 4.072948932679251], [18.86236762944097, 5.2314829826670435], [18.817951201828667, 4.554729938538626], [19.87707519474859, 5.110033035309866], [21.56779479924078, 4.365466117890433], [21.614227294357963, 4.377013683350638], [19.082117080124565, 5.142155170472219], [21.448282241257377, 4.2178230285959994], [20.570365905197807, 5.007009506257132], [19.84301567021246, 5.399860858948783], [18.696355819138237, 5.65297412875469], [20.727701186569877, 4.738759994538382], [18.886016845139213, 5.103083610566213], [20.224842070969295, 4.4693508148508805], [18.406898497971245, 5.482474327118948], [19.57508087101812, 4.537355423005178], [20.223243712814998, 4.327885627778128], [18.87824058476324, 5.328396797211721], [19.57519245091314, 5.4302272796946305], [21.63137245121832, 4.228828430207328], [19.56136894169683, 4.723126411469535], [18.37416648808355, 4.799174785645559], [18.855999946030327, 5.921604633362844], [21.054040908249565, 4.253596305878714], [20.73048973027105, 4.990523338349417], [21.286996840866756, 4.509717941315726], [19.621626853378963, 5.246254920991019], [18.246317862900447, 5.022847175629691], [19.36121654454107, 5.284078598054006], [19.20806312504644, 5.100506782563284], [19.947414397629448, 4.408117771180226], [20.485279082688045, 4.804029464753226], [19.708459853562065, 5.301581859620169], [18.6883726114356, 5.652393341095999], [21.386993407639217, 4.242016315491751], [20.824644088181206, 4.273509025605275], [20.673322677048397, 5.421050548585011], [19.02053451481695, 5.588446140320852], [20.417968749436092, 5.3916301727610385], [19.768330573471736, 5.351552009614066], [20.948616027268123, 4.150354385407521], [21.36456298771734, 4.56011867526348], [20.09139442387457, 4.282247543366506], [20.2333583826148, 4.77330923083599], [18.41890239659185, 5.340458393128469], [20.001399993332573, 4.954511165650442], [20.24068069401617, 4.595648288758351], [18.569851874741264, 5.846505165131643], [18.361144065293022, 4.566754817994191], [18.58377456608648, 4.507019043000295], [21.12049102726812, 4.072948932679251], [18.86236762944097, 5.2314829826670435], [18.817951201828667, 4.554729938538626], [19.87707519474859, 5.110033035309866], [21.56779479924078, 4.365466117890433], [21.614227294357963, 4.377013683350638], [19.082117080124565, 5.142155170472219], [21.448282241257377, 4.2178230285959994], [20.570365905197807, 5.007009506257132], [19.84301567021246, 5.399860858948783], [18.696356772812557, 5.652974128754691], [20.727701186569877, 4.738759994538382], [18.88601779881353, 5.103083610566213], [20.224842070969295, 4.4693508148508805], [18.406898497971245, 5.482474327118948], [19.575079917343803, 4.537355423005179], [20.223243712814998, 4.327885627778128], [18.87824058476324, 5.328396797211721]], "xy": "/5mcQW3ErUANDa1BkVKHQK99nEHZI5dAS/6SQdeSmUAW2ZZByX29QK1uqEF2HYhAC9ilQV6yn0DFS6pBnE+QQBj5nEFT4adAdfiRQSm7oEDG45pBLBepQB2qmUFaN6NATpSfQU0PjUDa4aNBnLqZQO2qnUGQpqlAyoGVQWngtECQGKtBmb6HQN+YpkGVwIhA92KlQT95rUAOKphBjNSyQABYo0E9iKxAiiWeQek/q0DElqdBtM+EQKDqqkF/7JFALbugQS0IiUDr3aFB9L6YQOpZk0EJ5apA3gKgQVuLnkDq7KFBjQ+TQA6PlEGSFrtAn+OSQdsikkCSq5RBfzmQQMT2qEGZVYJAIeaWQU9op0Aqi5ZBWsCRQEAEn0FkhaNA2IqsQeaxi0Dw6axBfhCMQC2omEGKjKRAFZarQWj4hkAckKRBazmgQH++nkGoy6xAI5KVQSrltEBV0qVB7KOXQJAWl0F2TKNAesyhQesEj0BUQZNBbnCvQMSZnEEEMpFANMmhQQp+ikCjBpdBO4KqQMRb90AJz3rA2VAAQS9ghMC9AgJBy/CIwGA/+EASR3vAO74BQc4fc8AXRPtAWlmBwPn/AkErRoPAMiIDQQDihsAWJgRBfIB+wB0xBUGR43zA9NMBQWuYhsDNJAJBdlZ9wNTDAEG9NnPA293+QEjFhMDrNP1Akq2FwDVR/UCdNIfAZg4EQf0Wg8CyefxAac91wNT+AEETrH7AmVz5QPJVeMCVIfpAnjF9wHYrAEHpgYfAwcoCQRm3g8CDqANBQLd5wAgV9kAL5YHA9AYBQTM/gcA4pgBBOPqDwC9x/0BBF3/A3Ej6QFCbdsAiWQJBxuiCwLKi/kADAG7A/g4BQaVSd8DRygJBGcZ3wEIlAkHYkoTAyekEQaCvgMBu2QBB0pF0wES6AkHICnzALYX/QGvsdMCpOv1Akrp/wABG+UCciHvAXD8DQZUEe8B40AJB7xt7wFFgAkEEF4TAKrEDQa8yhMCfHgNBeQaEwNTFAEEcjITAS/r9QDwJhsCnM/lA2f54wLF6/0BhVnzAlxIEQTVwgcA=", "yawC": 2.9670597283903604, "centerC": [664020.0, 3998005.0, 601.0], "confidence": {"A": {"level": "red", "reasons": ["ghost_suspect", "motion_mismatch"], "lidar_points": "0", "fit_shift_m": null, "motion_disagreement_m": 13.748461824489251, "center_shift_m": "13.748", "yaw_shift_deg": "45.0"}, "baseline": {"level": "red", "reasons": ["ghost_suspect", "motion_mismatch"], "lidar_points": "0", "fit_shift_m": null, "motion_disagreement_m": 4.693235056623872, "center_shift_m": "4.693", "yaw_shift_deg": "15.0"}, "B": {"level": "green", "reasons": [], "lidar_points": "50", "fit_shift_m": 7.01120187944707e-08, "motion_disagreement_m": 0.0, "center_shift_m": "0.0", "yaw_shift_deg": "0.0"}, "C": {"level": "green", "reasons": [], "lidar_points": "50", "fit_shift_m": 7.01120187944707e-08, "motion_disagreement_m": 0.0, "center_shift_m": "0.0", "yaw_shift_deg": "0.0"}}}, {"sample": 3, "token": "f3", "keyframe": true, "boxes": {"GT": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "A": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "baseline": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "B": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]], "C": [[17.619216786930338, 4.455141034442931], [22.05085167544894, 3.673724235035479], [22.380783213069662, 5.544858965557069], [17.94914832455106, 6.326275764964521]]}, "vehicleIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], "ego": {"xy": [10.0, 5.0], "yaw": 1.5707963267948968}, "historyXY": [[19.57519149768632, 5.430227279663086], [21.63137245166581, 4.228828430175781], [19.561368942144327, 4.723126411437988], [18.374166488531046, 4.799174785614014], [18.855998992803507, 5.921604633331299], [21.05404090869706, 4.253596305847169], [20.730489730718546, 4.990523338317872], [21.28699684131425, 4.509717941284181], [19.621627807500772, 5.246254920959473], [18.246316909673624, 5.0228471755981445], [19.36121749866288, 5.284078598022461], [19.208063125493936, 5.100506782531738], [19.947414398076944, 4.4081177711486825], [20.485279083135538, 4.80402946472168], [19.70845985400956, 5.301581859588623], [18.688373565557413, 5.652393341064453], [21.38699340808671, 4.242016315460205], [20.824644088628702, 4.273509025573731], [20.67332267749589, 5.421050548553467], [19.020534515264444, 5.588446140289307], [20.417968749883585, 5.391630172729493], [19.768329620244913, 5.3515520095825195], [20.948616027715616, 4.150354385375977], [21.364562988164835, 4.5601186752319345], [20.09139442432206, 4.282247543334962], [20.233358383062296, 4.773309230804443], [18.41890144336503, 5.340458393096924], [20.00139999378007, 4.9545111656188965], [20.240680694463663, 4.595648288726807], [18.569852828863077, 5.846505165100098], [18.361143112066202, 4.5667548179626465], [18.583774566533975, 4.50701904296875], [21.120491027715616, 4.072948932647705], [18.862367629888467, 5.231482982635498], [18.817951202276163, 4.55472993850708], [19.877075195196085, 5.11003303527832], [21.567794799688272, 4.365466117858888], [21.61422729480546, 4.377013683319092], [19.08211708057206, 5.142155170440674], [21.448282241704874, 4.217823028564453], [20.570365905645303, 5.007009506225587], [19.843015670659952, 5.399860858917236], [18.696355819585733, 5.6529741287231445], [20.727701187017374, 4.738759994506837], [18.88601684558671, 5.103083610534668], [20.224842071416788, 4.469350814819336], [18.40689849841874, 5.482474327087402], [19.575080871465616, 4.537355422973633], [20.22324371326249, 4.327885627746583], [18.878240585210733, 5.328396797180176], [19.575192451360635, 5.430227279663086], [21.63137245166581, 4.228828430175781], [19.561368942144327, 4.723126411437988], [18.374166488531046, 4.799174785614014], [18.855999946477823, 5.921604633331299], [21.05404090869706, 4.253596305847169], [20.730489730718546, 4.990523338317872], [21.28699684131425, 4.509717941284181], [19.621626853826456, 5.246254920959473], [18.24631786334794, 5.0228471755981445], [19.361216544988565, 5.284078598022461], [19.208063125493936, 5.100506782531738], [19.947414398076944, 4.4081177711486825], [20.485279083135538, 4.80402946472168], [19.70845985400956, 5.301581859588623], [18.688372611883096, 5.652393341064453], [21.38699340808671, 4.242016315460205], [20.824644088628702, 4.273509025573731], [20.67332267749589, 5.421050548553467], [19.020534515264444, 5.588446140289307], [20.417968749883585, 5.391630172729493], [19.76833057391923, 5.3515520095825195], [20.948616027715616, 4.150354385375977], [21.364562988164835, 4.5601186752319345], [20.09139442432206, 4.282247543334962], [20.233358383062296, 4.773309230804443], [18.418902397039346, 5.340458393096924], [20.00139999378007, 4.9545111656188965], [20.240680694463663, 4.595648288726807], [18.56985187518876, 5.846505165100098], [18.36114406574052, 4.5667548179626465], [18.583774566533975, 4.50701904296875], [21.120491027715616, 4.072948932647705], [18.862367629888467, 5.231482982635498], [18.817951202276163, 4.55472993850708], [19.877075195196085, 5.11003303527832], [21.567794799688272, 4.365466117858888], [21.61422729480546, 4.377013683319092], [19.08211708057206, 5.142155170440674], [21.448282241704874, 4.217823028564453], [20.570365905645303, 5.007009506225587], [19.843015670659952, 5.399860858917236], [18.69635677326005, 5.6529741287231445], [20.727701187017374, 4.738759994506837], [18.886017799261026, 5.103083610534668], [20.224842071416788, 4.469350814819336], [18.40689849841874, 5.482474327087402], [19.5750799177913, 4.537355422973633], [20.22324371326249, 4.327885627746583], [18.878240585210733, 5.328396797180176], [19.575192605215666, 5.430227543265239], [21.631372465590808, 4.228828929063901], [19.56136843890409, 4.723126156875302], [18.374165894805586, 4.799174581629206], [18.855999793750136, 5.921604837411806], [21.054041562940704, 4.253596440297631], [20.730489647816636, 4.990523296917394], [21.2869959612049, 4.509718118251301], [19.621627305506664, 5.2462552008160355], [18.246317307357852, 5.022846895152156], [19.361217101423314, 5.284078794194076], [19.208063546129637, 5.100506678218331], [19.94741435230096, 4.4081175765317875], [20.485279620355044, 4.804029561402873], [19.70845992868275, 5.301582211793256], [18.688372673503032, 5.6523936970098045], [21.38699357398185, 4.242016509375565], [20.824644021516033, 4.273508634582906], [20.673322674020824, 5.421050657057872], [19.02053502119048, 5.588445801050772], [20.417969080234414, 5.391630470923327], [19.768330032754655, 5.351551515387772], [20.948616784774707, 4.150354531709709], [21.364563358379144, 4.560119342749356], [20.091394393135147, 4.282247867915337], [20.233358128736576, 4.773309566460253], [18.41890258286378, 5.340458464859704], [20.00140075632075, 4.954511343675746], [20.240680216434676, 4.595648124519675], [18.56985168939294, 5.846505222511579], [18.361143867314873, 4.566754942578911], [18.583774647917423, 4.507018696897875], [21.12049197017692, 4.072948978433754], [18.86236767679795, 5.23148289900036], [18.817951979138016, 4.554730278111359], [19.877075645408524, 5.110033214680945], [21.56779411319952, 4.365466314537915], [21.614227801966155, 4.3770132023307475], [19.082116961661505, 5.142155519567219], [21.448281835212455, 4.21782286963116], [20.570366015303623, 5.007009121006128], [19.84301559701511, 5.399860570325747], [18.696356635310146, 5.652973974820103], [20.727700875144365, 4.738759940274539], [18.88601745360917, 5.10308370512368], [20.224842442288647, 4.469350541097143], [18.4068984860583, 5.482474462553284], [19.575079988836443, 4.537355661281228], [20.22324288509396, 4.327885487007297], [18.878241191471517, 5.328397048340251]], "xy": "/pmcQWzErUANDa1BkFKHQK99nEHaI5dAS/6SQdeSmUAW2ZZByX29QK1uqEF2HYhAC9ilQV6yn0DES6pBnE+QQBj5nEFS4adAdviRQSq7oEDG45pBLBepQB2qmUFaN6NATpSfQU0PjUDa4aNBnLqZQO2qnUGPpqlAyoGVQWjgtECQGKtBmb6HQN+YpkGWwIhA92KlQT95rUAOKphBjdSyQABYo0E8iKxAiiWeQeo/q0DElqdBtM+EQKDqqkF+7JFALbugQSwIiUDq3aFB876YQOpZk0EJ5apA3gKgQVuLnkDq7KFBjQ+TQA6PlEGSFrtAoOOSQdsikkCSq5RBgDmQQMT2qEGZVYJAIeaWQU9op0Aqi5ZBWcCRQEAEn0FkhaNA2IqsQeaxi0Dw6axBfxCMQC2omEGJjKRAFZarQWj4hkAckKRBbDmgQH++nkGpy6xAJJKVQSrltEBV0qVB7KOXQJAWl0F2TKNAesyhQewEj0BUQZNBbnCvQMSZnEEEMpFANMmhQQp+ikCjBpdBOoKqQMNb90AIz3rA2VAAQTBghMC9AgJByvCIwGA/+EAQR3vAO74BQdAfc8AWRPtAWlmBwPn/AkEqRoPAMiIDQQDihsAWJgRBfIB+wB0xBUGQ43zA9NMBQWqYhsDMJAJBdFZ9wNTDAEG8NnPA293+QEjFhMDrNP1Akq2FwDVR/UCeNIfAZg4EQfwWg8CyefxAaM91wNT+AEEUrH7AmFz5QPBVeMCVIfpAnDF9wHYrAEHqgYfAwsoCQRq3g8CDqANBQLd5wAgV9kAM5YHA9AYBQTI/gcA4pgBBOPqDwC5x/0BAF3/A3Ej6QFCbdsAiWQJBxuiCwLKi/kAEAG7A/g4BQaRSd8DRygJBGMZ3wEIlAkHYkoTAyOkEQaCvgMBu2QBB0JF0wES6AkHICnzALYX/QGzsdMCoOv1AlLp/wABG+UCciHvAXD8DQZQEe8B40AJB8Bt7wFFgAkEEF4TAKrEDQbAyhMCfHgNBeAaEwNTFAEEcjITASvr9QDwJhsCnM/lA2P54wLB6/0BgVnzAlxIEQTRwgcA=", "yawC": 2.9670597283903604, "centerC": [664020.0, 3998005.0, 601.0]}]}</script>
+<script>
+function startViewer({meta,target,frames}){
+  if(!meta||!Array.isArray(frames)||!frames.length||!frames.every(f=>f.boxes?.GT&&f.ego&&f.xy))throw new Error('Dữ liệu demo không hợp lệ. Hãy chọn file BEV đã được tạo.');
+  const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),slider=$('slider'),zoom=$('zoom'),closeup=$('closeup');
+  const styles=[{id:'A',title:'Copy box',color:'#ffb47c',dash:[]},{id:'B',title:'Ego-pose',color:'#7ec8ff',dash:[]},{id:'baseline',title:'Nội suy LiDAR',color:'#bd9dff',dash:[5,4]},{id:'C',title:meta.c_algorithm==='pchip_template'?'PCHIP + mẫu LiDAR':meta.c_algorithm==='pchip_xy'?'PCHIP':'Nội suy global',color:'#64e6b6',dash:[]},{id:'GT',title:'Nhãn chuẩn',color:'#f0dfaa',dash:[6,4]}].filter(s=>frames.some(f=>f.boxes[s.id]));
+  const cloud = new Map();
+  function pointsForFrame(index) {
+    if (!cloud.has(index)) {
+      const binary = atob(frames[index].xy);
+      const bytes = new Uint8Array(binary.length);
+      for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
+      cloud.set(index, new Float32Array(bytes.buffer));
+    }
+    return cloud.get(index);
+  }
+  const corners=frames.flatMap(f=>[...Object.values(f.boxes).flat(),f.ego.xy]),xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  const bounds={left:Math.min(...xs)-5,right:Math.max(...xs)+5,bottom:Math.min(...ys)-5,top:Math.max(...ys)+5};
+  let panX=0,panY=0,currentScale=1,drag=null,timer=null;
+  const keyframes=frames.map((f,i)=>f.keyframe?i:-1).filter(i=>i>=0);
+  for(const s of styles){
+    const label=document.createElement('label');label.className='layer';label.style.setProperty('--layer',s.color);
+    const input=document.createElement('input');input.type='checkbox';input.checked=s.id==='GT'||s.id===(styles.some(x=>x.id==='C')?'C':'B');input.dataset.layer=s.id;input.addEventListener('change',draw);
+    const swatch=document.createElement('span');swatch.className='swatch';if(s.id==='GT')swatch.style.background=`repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)`;
+    const name=document.createElement('span');name.className='layer-name';name.textContent=s.title;const code=document.createElement('span');code.className='layer-code';code.textContent=s.id==='baseline'?'BASE':s.id;
+    label.append(input,swatch,name,code);$('layerList').append(label);s.input=input;s.label=label;
+  }
+  $('compare').textContent=styles.some(s=>s.id==='C')?'C + GT':'B + GT';
+  slider.max=frames.length-1;slider.disabled=false;$('frameInput').disabled=false;$('play').disabled=false;$('nextKeyframe').disabled=!keyframes.length;
+  $('frameInput').min=frames[0].sample;$('frameInput').max=frames.at(-1).sample;$('scene').textContent=meta.scene+' · '+(meta.dataset==='OpenScene v1.1 Mini'?'LiDAR':'LIDAR_TOP');$('rangeStart').textContent='Frame '+frames[0].sample;$('rangeEnd').textContent=frames.at(-1).sample;$('frameTotal').textContent=frames.length+' frame · '+keyframes.length+' keyframe';
+  for(const i of keyframes){const tick=document.createElement('span');tick.className='tick';tick.style.left=(frames.length===1?0:i/(frames.length-1)*100)+'%';$('keyframeTicks').append(tick);}
+  const pendingStatus = 'Chưa đánh giá';
+  const statusCells = frames.map(frame => {
+    const cell = document.createElement('span');
+    cell.setAttribute('role', 'listitem');
+    cell.title = 'Sample ' + frame.sample + ' · ' + pendingStatus;
+    cell.setAttribute('aria-label', cell.title);
+    $('confidenceStrip').append(cell);
+    return cell;
+  });
+  $('confidencePanel').hidden = false;
+  const methodSelect = $('confidenceMethod');
+  for (const method of styles.filter(s => s.id !== 'GT')) {
+    methodSelect.add(new Option(method.code || method.id, method.id));
+  }
+  methodSelect.value = styles.some(s => s.id === 'C') ? 'C' : methodSelect.options[0]?.value;
+  let selectedStatus = -1;
+  function refreshConfidence() {
+    const labels = {green:'Xanh', yellow:'Vàng', red:'Đỏ'};
+    frames.forEach((frame, index) => {
+      const cell = statusCells[index];
+      const entry = frame.confidence?.[methodSelect.value];
+      const status = frame.keyframe ? 'Keyframe' : entry ? labels[entry.level] : pendingStatus;
+      cell.dataset.level = entry?.level || '';
+      cell.title = ['Sample ' + frame.sample, status, ...(entry?.reasons || [])].join(' · ');
+      cell.setAttribute('aria-label', cell.title);
+    });
+    $('confidenceCaption').textContent = 'Độ tin cậy · ' + statusCells[Number(slider.value)].title;
+  }
+  methodSelect.onchange = refreshConfidence;
+  refreshConfidence();
+  function updateConfidence(index) {
+    if (selectedStatus === index) return;
+    statusCells[selectedStatus]?.removeAttribute('aria-current');
+    selectedStatus = index;
+    statusCells[index].setAttribute('aria-current', 'step');
+    $('confidenceCaption').textContent = 'Độ tin cậy · ' + statusCells[index].title;
+  }
+  function setView(focus){closeup.checked=focus;panX=panY=0;zoom.value=100;draw();}
+  function stop(){clearTimeout(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Phát');$('play').setAttribute('aria-pressed','false');}
+  function schedule(){timer=setTimeout(()=>{if(Number(slider.value)>=frames.length-1){stop();return;}slider.value=Number(slider.value)+1;draw();if(Number(slider.value)===frames.length-1)stop();else schedule();},1000/Number($('speed').value));}
+  function togglePlay(){if(timer!==null){stop();return;}if(Number(slider.value)===frames.length-1)slider.value=0;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Dừng');$('play').setAttribute('aria-pressed','true');draw();schedule();}
+  function seek(index){stop();slider.value=Math.max(0,Math.min(frames.length-1,index));draw();}
+  $('focusTarget').onclick=()=>setView(true);$('focusScene').onclick=()=>setView(false);closeup.onchange=()=>setView(closeup.checked);$('resetView').onclick=()=>setView(closeup.checked);zoom.oninput=draw;
+  $('compare').onclick=()=>{for(const s of styles)s.input.checked=s.id==='GT'||s.id===(styles.some(x=>x.id==='C')?'C':'B');draw();};$('showAll').onclick=()=>{for(const s of styles)s.input.checked=true;draw();};
+  for(const id of ['vehicle','history','pointOpacity'])$(id).oninput=draw;
+  $('prev').onclick=()=>seek(Number(slider.value)-1);$('next').onclick=()=>seek(Number(slider.value)+1);$('play').onclick=togglePlay;slider.oninput=()=>seek(Number(slider.value));
+  $('frameInput').onchange=()=>{const index=frames.findIndex(f=>f.sample===Number($('frameInput').value));if(index>=0)seek(index);else $('frameInput').value=frames[Number(slider.value)].sample;};
+  $('nextKeyframe').onclick=()=>seek(keyframes.find(i=>i>Number(slider.value))??keyframes[0]);$('speed').onchange=()=>{if(timer!==null){clearTimeout(timer);schedule();}};
+  document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(['ArrowLeft','ArrowRight',' ','Home','End','f','F','1','2'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')seek(Number(slider.value)-1);if(e.key==='ArrowRight')seek(Number(slider.value)+1);if(e.key===' ')togglePlay();if(e.key==='Home')seek(0);if(e.key==='End')seek(frames.length-1);if(e.key.toLowerCase()==='f')setView(closeup.checked);if(e.key==='1')setView(true);if(e.key==='2')setView(false);});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();const before=Number(zoom.value),units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoom.value=String(Math.round(before*Math.exp(-e.deltaY*units*.002)));const after=Number(zoom.value);if(before===after)return;const r=canvas.getBoundingClientRect(),shift=(1-before/after)/currentScale;panX+=(e.clientX-r.left-canvas.clientWidth/2)*shift;panY-=(e.clientY-r.top-canvas.clientHeight/2)*shift;draw();},{passive:false});
+  const edit = $('editC');
+  const cLayer = styles.find(layer => layer.id === 'C');
+  $('editControl').hidden = !cLayer;
+  const corrections = new Map();
+  const yawInput = $('yawDelta');
+  const hasYaw = frames.every(frame => Number.isFinite(frame.yawC));
+  const wrapYaw = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+  yawInput.onchange = () => {
+    const frame = frames[Number(slider.value)];
+    if (!edit.checked || selectedToken !== frame.token || !Number.isFinite(yawInput.valueAsNumber)) return;
+    const [dx,dy] = corrections.get(frame.token) || [0,0];
+    corrections.set(frame.token, [dx,dy,wrapYaw(yawInput.valueAsNumber * Math.PI / 180)]);
+    $('saveCorrection').disabled = false;
+    draw();
+  };
+  const projection = meta.bev_xy_from_global_xy;
+  if (projection && cLayer) {
+    const [[a,b],[c,d]] = projection;
+    const determinant = a*d - b*c;
+    if (Math.abs(determinant) < 1e-9) throw new Error('Không thể chiếu tâm box lên mặt phẳng global.');
+    $('correctionFiles').hidden = false;
+    $('saveCorrection').onclick = () => {
+      const boxes = [];
+      for (const frame of frames) {
+        if (!corrections.has(frame.token)) continue;
+        const [dx,dy,angle = 0] = corrections.get(frame.token);
+        const [x,y,z] = frame.centerC;
+        boxes.push({frame_id:frame.token, original_center_m:frame.centerC,
+          ...(hasYaw ? {original_yaw_rad:frame.yawC, yaw_rad:wrapYaw(frame.yawC + angle)} : {}),
+          center_m:[x+(d*dx-b*dy)/determinant, y+(a*dy-c*dx)/determinant, z]});
+      }
+      const payload = {version:hasYaw ? 2 : 1, clip_id:meta.scene, object_id:target, method:'C', coordinate_frame:'global', boxes};
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)], {type:'application/json'}));
+      link.href = url;
+      link.download = meta.scene + '-corrections-C.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('fileStatus').textContent = 'Đã xuất ' + boxes.length + ' box.';
+    };
+    $('openCorrection').onclick = () => $('correctionFile').click();
+    $('correctionFile').onchange = async event => {
+      const input = event.target;
+      if (!input.files.length) return;
+      try {
+        const data = JSON.parse(await input.files[0].text());
+        if (![1,2].includes(data.version) || data.clip_id !== meta.scene || data.object_id !== target ||
+            data.method !== 'C' || data.coordinate_frame !== 'global' || !Array.isArray(data.boxes) || !data.boxes.length)
+          throw new Error('File không khớp clip, vật thể hoặc phương pháp.');
+        const loaded = new Map();
+        for (const box of data.boxes) {
+          const frame = frames.find(f => f.token === box.frame_id);
+          if (!frame || loaded.has(frame.token) || !Array.isArray(box.center_m) ||
+              box.center_m.length !== 3 || !box.center_m.every(Number.isFinite) ||
+              !Array.isArray(box.original_center_m) || box.original_center_m.length !== 3 ||
+              !frame.centerC.every((v,i) => v === box.original_center_m[i]) || box.center_m[2] !== frame.centerC[2])
+            throw new Error('Tâm hoặc định danh box không khớp prediction gốc.');
+          const dx = box.center_m[0] - frame.centerC[0];
+          const dy = box.center_m[1] - frame.centerC[1];
+          let angle = 0;
+          if (data.version === 2) {
+            if (!hasYaw || box.original_yaw_rad !== frame.yawC || !Number.isFinite(box.yaw_rad))
+              throw new Error('Góc yaw không khớp với prediction gốc.');
+            angle = wrapYaw(box.yaw_rad - frame.yawC);
+          }
+          loaded.set(frame.token, [a*dx+b*dy,c*dx+d*dy,angle]);
+        }
+        for (const [token, offset] of loaded) corrections.set(token, offset);
+        cLayer.input.checked = true;
+        seek(frames.findIndex(f => loaded.has(f.token)));
+        $('saveCorrection').disabled = false;
+        $('fileStatus').textContent = 'Đã nạp ' + loaded.size + ' box.';
+      } catch (error) {
+        $('fileStatus').textContent = error.message;
+      } finally {
+        input.value = '';
+      }
+    };
+  }
+  let rotationHandle = null;
+  function pointerBearing(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left - rotationHandle.cx;
+    const y = rotationHandle.cy - (event.clientY - rect.top);
+    if (Math.hypot(x,y) < 3) return null;
+    const [[a,b],[c,d]] = projection;
+    const det = a*d-b*c;
+    return Math.atan2((a*y-c*x)/det,(d*x-b*y)/det);
+  }
+  let selectedToken = null;
+  let hitPath = null;
+  edit.onchange = () => {
+    stop();
+    selectedToken = null;
+    if (edit.checked) cLayer.input.checked = true;
+    draw();
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (drag || ![0, 1].includes(event.button)) return;
+    event.preventDefault();
+    const frame = frames[Number(slider.value)];
+    const editing = edit.checked && event.button === 0;
+    let rotate = false;
+    if (editing) {
+      stop();
+      const rect = canvas.getBoundingClientRect();
+      // Hit-test in canvas pixels, including the device pixel ratio.
+      const x = (event.clientX - rect.left) * canvas.width / rect.width;
+      const y = (event.clientY - rect.top) * canvas.height / rect.height;
+      rotate = rotationHandle && Math.hypot(event.clientX-rect.left-rotationHandle.x,
+        event.clientY-rect.top-rotationHandle.y) <= 11;
+      selectedToken = rotate || (hitPath && ctx.isPointInPath(hitPath,x,y)) ? frame.token : null;
+      draw();
+      if (!selectedToken) return;
+    }
+    canvas.setPointerCapture(event.pointerId);
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, editing, rotate, bearing:rotate ? pointerBearing(event) : null, token:frame.token};
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = (event.clientX - drag.x) / currentScale;
+    const dy = (drag.y - event.clientY) / currentScale;
+    if (drag.editing) {
+      if (frames[Number(slider.value)].token !== drag.token || !edit.checked) return;
+      const [x,y,angle = 0] = corrections.get(drag.token) || [0,0];
+      if (drag.rotate) {
+        if (!rotationHandle) return;
+        const bearing = pointerBearing(event);
+        if (bearing === null || drag.bearing === null) { drag.bearing = bearing; return; }
+        corrections.set(drag.token, [x,y,wrapYaw(angle + bearing - drag.bearing)]);
+        drag.bearing = bearing;
+      } else {
+        corrections.set(drag.token, [x + dx, y + dy, angle]);
+      }
+      $('saveCorrection').disabled = false;
+    } else {
+      panX -= dx;
+      panY -= dy;
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    draw();
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = null; canvas.classList.remove('dragging'); });
+  canvas.addEventListener('auxclick', event => { if (event.button === 1) event.preventDefault(); });
+  function draw(){
+    const i=Number(slider.value),f=frames[i],w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=window.devicePixelRatio||1;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    updateConfidence(i);
+    const gt=f.boxes.GT,baseX=closeup.checked?gt.reduce((s,p)=>s+p[0],0)/gt.length:(bounds.left+bounds.right)/2,baseY=closeup.checked?gt.reduce((s,p)=>s+p[1],0)/gt.length:(bounds.top+bounds.bottom)/2;
+    const viewX=baseX+panX,viewY=baseY+panY,span=Math.max(...gt.map(p=>Math.hypot(p[0]-baseX,p[1]-baseY)))*5,fit=closeup.checked?Math.min(w,h)/Math.max(span,1):Math.min(w/(bounds.right-bounds.left),h/(bounds.top-bounds.bottom));
+    const scale=fit*Number(zoom.value)/100;currentScale=scale;const px=x=>w/2+(x-viewX)*scale,py=y=>h/2-(y-viewY)*scale;
+    const grid=scale>55?1:5;ctx.strokeStyle='#1d2a3a';ctx.lineWidth=1;ctx.beginPath();for(let x=Math.floor((viewX-w/2/scale)/grid)*grid;px(x)<w;x+=grid){ctx.moveTo(px(x),0);ctx.lineTo(px(x),h);}for(let y=Math.floor((viewY-h/2/scale)/grid)*grid;py(y)>0;y+=grid){ctx.moveTo(0,py(y));ctx.lineTo(w,py(y));}ctx.stroke();
+    ctx.fillStyle='#a0b5ce';ctx.globalAlpha=Number($('pointOpacity').value)/100;const xy=pointsForFrame(i);for(let j=0;j<xy.length;j+=2){const x=px(xy[j]),y=py(xy[j+1]);if(x>=0&&x<w&&y>=0&&y<h)ctx.fillRect(x,y,1.7,1.7);}ctx.globalAlpha=1;
+    if($('history').checked){ctx.fillStyle='#b89aff';for(const [x,y] of f.historyXY){if(px(x)<0||px(x)>w||py(y)<0||py(y)>h)continue;ctx.beginPath();ctx.arc(px(x),py(y),2.3,0,Math.PI*2);ctx.fill();}}
+    if($('vehicle').checked){ctx.fillStyle='#ff91bc';ctx.strokeStyle='#301e35';ctx.lineWidth=1;for(const index of f.vehicleIndices){ctx.beginPath();ctx.arc(px(xy[2*index]),py(xy[2*index+1]),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}
+    $('yawControl').hidden = !(hasYaw && edit.checked && selectedToken === f.token && cLayer?.input.checked);
+    if (document.activeElement !== yawInput) yawInput.value = ((corrections.get(f.token)?.[2] || 0)*180/Math.PI).toFixed(2);
+    hitPath = null;
+    rotationHandle = null;
+    for (const layer of styles) {
+      const polygon = f.boxes[layer.id];
+      layer.input.disabled = !polygon;
+      layer.label.classList.toggle('disabled', !polygon);
+      if (!polygon || !layer.input.checked) continue;
+      const isC = layer.id === 'C';
+      const [dx,dy,angle = 0] = isC && corrections.has(f.token) ? corrections.get(f.token) : [0,0];
+      const path = new Path2D();
+      let vertices = polygon;
+      if (isC && angle) {
+        // Undo the fixed-view projection before rotating around the global vertical.
+        const [[a,b],[c,d]] = projection;
+        const det = a*d-b*c;
+        const cx = polygon.reduce((sum,p) => sum+p[0],0)/polygon.length;
+        const cy = polygon.reduce((sum,p) => sum+p[1],0)/polygon.length;
+        vertices = polygon.map(([x,y]) => {
+          const gx = (d*(x-cx)-b*(y-cy))/det;
+          const gy = (a*(y-cy)-c*(x-cx))/det;
+          const rx = gx*Math.cos(angle)-gy*Math.sin(angle);
+          const ry = gx*Math.sin(angle)+gy*Math.cos(angle);
+          return [cx+a*rx+b*ry,cy+c*rx+d*ry];
+        });
+      }
+      vertices.forEach(([x,y],j) => {
+        if (j === 0) path.moveTo(px(x + dx), py(y + dy));
+        else path.lineTo(px(x + dx), py(y + dy));
+      });
+      path.closePath();
+      if (isC) {
+        hitPath = path;
+        if (!$('yawControl').hidden) {
+          const cx = px(dx + vertices.reduce((sum,v)=>sum+v[0],0)/4);
+          const cy = py(dy + vertices.reduce((sum,v)=>sum+v[1],0)/4);
+          const edgeX = px(dx + (vertices[0][0]+vertices[1][0])/2);
+          const edgeY = py(dy + (vertices[0][1]+vertices[1][1])/2);
+          const length = Math.hypot(edgeX-cx,edgeY-cy);
+          if (length > 0) rotationHandle = {cx,cy,edgeX,edgeY,
+            x:edgeX+22*(edgeX-cx)/length, y:edgeY+22*(edgeY-cy)/length};
+        }
+        ctx.fillStyle = layer.color;
+        ctx.globalAlpha = edit.checked && selectedToken === f.token ? .30 : .06;
+        ctx.fill(path);
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = layer.color;
+      ctx.setLineDash(layer.dash);
+      ctx.lineWidth = layer.id === 'GT' ? 2 : 3;
+      ctx.stroke(path);
+    }
+    ctx.setLineDash([]);
+    if (rotationHandle) {
+      const {edgeX,edgeY,x,y} = rotationHandle;
+      ctx.strokeStyle='#64e6b6';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(edgeX,edgeY);ctx.lineTo(x,y);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);
+      ctx.fillStyle='#64e6b6';ctx.fill();ctx.strokeStyle='#17212c';ctx.stroke();
+    }
+    const hint = edit.checked ? 'Kéo chấm xanh để xoay · Kéo trong box để dời · Chuột giữa di chuyển' : 'Kéo để di chuyển · Cuộn để zoom';
+    document.querySelector('.gesture-hint').textContent = hint;
+    canvas.title = hint;
+    ctx.save();ctx.strokeStyle='#7ec8ff';ctx.fillStyle='#7ec8ff';ctx.lineWidth=1.5;ctx.globalAlpha=.65;ctx.beginPath();for(let k=0;k<=i;k++){const [x,y]=frames[k].ego.xy;k?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y));}ctx.stroke();ctx.globalAlpha=1;ctx.translate(px(f.ego.xy[0]),py(f.ego.xy[1]));ctx.rotate(-f.ego.yaw);ctx.beginPath();ctx.roundRect(-11,-6,22,12,3);ctx.fill();ctx.fillStyle='#183a50';ctx.fillRect(2,-4,4,8);ctx.restore();
+    $('zoomValue').textContent=zoom.value+'%';$('opacityValue').textContent=$('pointOpacity').value+'%';$('viewTitle').textContent=closeup.checked?'Cận cảnh vật thể':'Toàn cảnh & quỹ đạo ego';$('focusTarget').setAttribute('aria-pressed',String(closeup.checked));$('focusScene').setAttribute('aria-pressed',String(!closeup.checked));$('layerCount').textContent=styles.filter(s=>s.input.checked).length+'/'+styles.length+' lớp';
+    $('historyCount').textContent=f.historyXY.length.toLocaleString('vi-VN');$('vehicleCount').textContent=f.vehicleIndices.length.toLocaleString('vi-VN');$('pointCount').textContent=(xy.length/2).toLocaleString('vi-VN');$('frameType').textContent=f.keyframe?'Keyframe':'Frame dự đoán';$('history').disabled=!f.historyXY.length;$('noReturns').hidden=f.vehicleIndices.length!==0;
+    $('prev').disabled=i===0;$('next').disabled=i===frames.length-1;$('frameInput').value=f.sample;$('timelineTitle').textContent='Frame '+f.sample+' / '+frames.at(-1).sample;$('status').textContent='Sample '+f.sample+(f.keyframe?' · Keyframe':'');$('status').classList.toggle('key',!!f.keyframe);$('detail').textContent='Object: '+target+'\nFrame: '+f.token;$('scaleBar').style.width=(grid*scale)+'px';$('scaleBar').textContent=grid+' m';
+  }
+  $('emptyState').hidden=true;new ResizeObserver(draw).observe(canvas);draw();
+}
+const raw=document.getElementById('dataset').textContent.trim();
+if(raw!==('__BEV'+'_DATA__')){try{startViewer(JSON.parse(raw));}catch(e){document.getElementById('loadError').textContent='Không mở được dữ liệu: '+e.message;}}
+document.getElementById('openDemo').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const doc=new DOMParser().parseFromString(await file.text(),'text/html'),content=doc.querySelector('#dataset')?.textContent.trim();if(!content||content===('__BEV'+'_DATA__'))throw new Error('File này chưa có dữ liệu. Chọn bev.html trong thư mục results của lần chạy.');startViewer(JSON.parse(content));}catch(error){document.getElementById('loadError').textContent=error.message;e.target.value='';}});
+</script></body></html>

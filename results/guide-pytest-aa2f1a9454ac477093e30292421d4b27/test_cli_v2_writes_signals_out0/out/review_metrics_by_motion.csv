@@ -1,0 +1,9 @@
+motion,category,method,gap_s,threshold,n_boxes,n_wrong,n_review,n_green,n_green_wrong,error_rate_pct,review_pct,false_green_pct,catch_pct,flag_precision_pct,residual_error_pct,lift,n_fix_suggested_wrong,fix_success_pct,fix_breaks_pct
+moving,all,B,2.0,strict,6,6,6,0,0,100.0,100.0,,100.0,100.0,0.0,1.0,6,83.3,
+moving,all,C,2.0,strict,6,0,2,4,0,0.0,33.3,0.0,,0.0,0.0,,0,,
+moving,vehicle,B,2.0,strict,6,6,6,0,0,100.0,100.0,,100.0,100.0,0.0,1.0,6,83.3,
+moving,vehicle,C,2.0,strict,6,0,2,4,0,0.0,33.3,0.0,,0.0,0.0,,0,,
+moving,all,B,2.0,loose,6,6,6,0,0,100.0,100.0,,100.0,100.0,0.0,1.0,6,83.3,
+moving,all,C,2.0,loose,6,0,2,4,0,0.0,33.3,0.0,,0.0,0.0,,0,,
+moving,vehicle,B,2.0,loose,6,6,6,0,0,100.0,100.0,,100.0,100.0,0.0,1.0,6,83.3,
+moving,vehicle,C,2.0,loose,6,0,2,4,0,0.0,33.3,0.0,,0.0,0.0,,0,,

@@ -1,0 +1,5 @@
+category,method,gap_s,threshold,reason,n_flagged,precision_pct,share_of_wrong_pct,only_this_reason_wrong
+all,C,2.0,strict,ghost_suspect,1,0.0,0.0,0
+vehicle,C,2.0,strict,ghost_suspect,1,0.0,0.0,0
+all,C,2.0,loose,ghost_suspect,1,0.0,0.0,0
+vehicle,C,2.0,loose,ghost_suspect,1,0.0,0.0,0

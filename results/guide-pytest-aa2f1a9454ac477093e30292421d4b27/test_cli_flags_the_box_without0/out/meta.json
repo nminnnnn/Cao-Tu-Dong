@@ -1,0 +1,85 @@
+{
+  "clips": [
+    "clip"
+  ],
+  "input": "D:\\Vinuni\\tuat-thinh\\results\\guide-pytest-aa2f1a9454ac477093e30292421d4b27\\test_cli_flags_the_box_without0\\in",
+  "gaps_s": [
+    2.0
+  ],
+  "methods": [
+    "C"
+  ],
+  "confidence_config_path": "D:\\Vinuni\\tuat-thinh\\configs\\confidence.json",
+  "level_counts": {
+    "green": 5,
+    "yellow": 0,
+    "red": 1
+  },
+  "confidence_config": {
+    "_note": "Nguong T15, dat truoc khi chay tren du lieu that (06/12). Khong chinh sau khi xem ket qua (RULES.md). Co chi de uu tien review, khong tu xoa label. Chi dung LiDAR, keyframe va ego-pose, khong dung GT trung gian.",
+    "points": {
+      "red_max": 0,
+      "yellow_max": 4,
+      "ratio_min_reference": 10,
+      "ratio_yellow_below": 0.5,
+      "ratio_red_below": 0.2
+    },
+    "motion": {
+      "max_speed_mps": {
+        "vehicle": 35.0,
+        "pedestrian": 4.0,
+        "bicycle": 15.0,
+        "default": 35.0
+      },
+      "max_yaw_rate_deg_s": 90.0
+    },
+    "gap": {
+      "yellow_from_s": 2.0
+    }
+  },
+  "eval_config": {
+    "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_category_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle",
+      "pedestrian",
+      "bicycle"
+    ],
+    "regular_category_prefixes": [
+      "vehicle",
+      "movable_object",
+      "static_object",
+      "animal",
+      "traffic_cone",
+      "barrier",
+      "czone_sign",
+      "generic_object"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "frame_period_s": 0.5
+  },
+  "git_commit": "2f24cc4",
+  "time_utc": "2026-12-10T14:48:19.125422+00:00"
+}

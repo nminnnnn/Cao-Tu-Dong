@@ -1,0 +1,47 @@
+{
+  "method": "A",
+  "run_id": "t01-scene-0655",
+  "git_commit": "67a13a1",
+  "time_utc": "2026-12-02T16:31:32+00:00",
+  "gt": "results\\t01-scene-0655\\gt.json",
+  "pred": "results\\t01-scene-0655\\pred_a.json",
+  "config": {
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "frame_period_s": 0.5
+  },
+  "dimension_cv": {
+    "f15b074ac8ec45f290fc945a9b16ed0d": 0.0
+  },
+  "lifecycle_offsets_frames": {
+    "f15b074ac8ec45f290fc945a9b16ed0d": [
+      1,
+      0
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "methods": [
+    "A",
+    "baseline",
+    "B",
+    "C"
+  ],
+  "manifest": "D:\\Vinuni\\tuat-thinh\\results\\t02-scene-0655-41\\manifest.json",
+  "sequence": "scene-0655",
+  "frame_range": [
+    "5991fad3280c4f84b331536c32001a04",
+    "35833ae5808e4ef186d1fdebac3d9cf6"
+  ],
+  "timestamp_range_s": [
+    1535385092.150099,
+    1535385111.94927
+  ],
+  "gt": "D:\\Vinuni\\tuat-thinh\\results\\t02-scene-0655-41\\gt.json",
+  "keyframes": "D:\\Vinuni\\tuat-thinh\\results\\binhan-track41-final\\keyframe_boxes.json",
+  "config": {
+    "_note": "Nguong cham. 'strict' lay theo de xuat cua mentor; 'loose' la gia dinh cua nhom, chua do tren du lieu.",
+    "levels": {
+      "strict": {
+        "center_m": 0.3,
+        "yaw_deg": 5.0,
+        "iou_vehicle": 0.7,
+        "iou_vulnerable": 0.5
+      },
+      "loose": {
+        "center_m": 0.5,
+        "yaw_deg": 10.0,
+        "iou_vehicle": 0.5,
+        "iou_vulnerable": 0.3
+      }
+    },
+    "vulnerable_category_prefixes": [
+      "human.pedestrian",
+      "vehicle.bicycle",
+      "vehicle.motorcycle"
+    ],
+    "stationary_max_displacement_m": 0.5,
+    "keyframe_gaps_s": [
+      0.5,
+      1,
+      2,
+      4,
+      8
+    ],
+    "frame_period_s": 0.5
+  },
+  "git_commit": "1593af9",
+  "time_utc": "2026-12-03T07:51:46.404181+00:00",
+  "seconds": 0.13897329999599606,
+  "benchmark": false,
+  "dimensions_policy": "first keyframe per track",
+  "lifecycle_policy": "first to last keyframe only"
+}
