@@ -10,7 +10,8 @@
 .dark,.lime i { background:#13221a; color:white; }
 .dark i,.lime { background:#c7ed60; color:#14231a; }
 .cover,.closing { background:linear-gradient(0deg,#061d15d9,#102b2040 74%),url('/traffic-overhead.webp') center center / cover; color:white; border-radius:30px; }
-.cover { min-height:clamp(620px,87vh,800px); padding:clamp(28px,4vw,58px); margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
+.cover { position:relative; isolation:isolate; overflow:hidden; background:#0c241b; min-height:clamp(620px,87vh,800px); padding:clamp(28px,4vw,58px); margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
+.cover::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:linear-gradient(0deg,#061d15e6,#061d1599 34%,#102b2000 70%),linear-gradient(90deg,#061d15b3,#061d1500 58%); }
 .headline { max-width:740px; }
 .chip,.glass { background:#ffffff21; border:1px solid #ffffff50; color:white; backdrop-filter:blur(8px); }
 .chip { display:inline-flex; align-items:center; gap:8px; padding:5px 13px; border-radius:20px; font-size:14px; }
@@ -208,3 +209,18 @@
 .eff-saving strong {font:italic clamp(42px,5.5vw,80px)/1 Georgia,serif;}
 .eff-saving p {margin:4px 0;}
 @media(max-width:700px){.prop-body{grid-template-columns:minmax(0,1fr);}.eff-saving{align-items:flex-start;flex-wrap:wrap;}.prop-strip{gap:1px;}.prop-readout p{min-height:3em;}}
+
+/* Design refresh (12/2026): one typeface everywhere; colour carries emphasis.
+   Lime = confirmed keyframe/box (same as the live BEV), deep green = text accent. */
+.brief { --em:#23704a; --lime:#c7ed60; }
+.brief.night { --em:#c7ed60; }
+.brief em, #efficiency-title em { font-family:inherit; font-style:normal; font-weight:inherit; color:var(--em); }
+.cover em, .closing em, #features em { color:var(--lime); }
+#time #time-breakdown { font:600 clamp(23px,2.8vw,40px)/1.2 Inter,"Segoe UI",sans-serif; letter-spacing:-.03em; }
+.eff-saving strong { font:600 clamp(42px,5.5vw,80px)/1 Inter,"Segoe UI",sans-serif; letter-spacing:-.05em; color:var(--em); }
+.brief.night .orb { background:radial-gradient(circle at 68% 32%,#c9ef66 0 15%,transparent 18%),#3f6e4f; box-shadow:0 0 0 1px #c9ef6666; }
+/* Closing block reuses the live BEV from the hero, so the page ends where it began. */
+.closing { position:relative; isolation:isolate; overflow:hidden; background:#0c241b; }
+.closing::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:linear-gradient(90deg,#061d15f5,#061d15c7 42%,#061d1540 78%); }
+.closing .egofield { view-transition-name:none; }
+.closing .egofield-hud { display:none; }
