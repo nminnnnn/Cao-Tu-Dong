@@ -93,7 +93,7 @@ async function checkWorkspaceGuide(page, sceneOpen) {
   await page.screenshot({path: 'results/egoprop-browser/landing-desktop.png', fullPage: true});
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('#open-form').count(), 0);
-  await page.getByRole('link', {name: 'Start', exact: true}).first().click();
+  await page.getByRole('link', {name: 'Mở workspace', exact: true}).first().click();
   await page.waitForURL('**/login');
   // A legacy cookie scoped to /api must not hide the current login cookie.
   await context.addCookies([{

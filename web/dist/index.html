@@ -2,38 +2,74 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="EgoProp — sinh cuboid từ keyframe, review trên BEV và chỉnh sửa trong CVAT local.">
+  <meta name="description" content="EgoProp lan truyền cuboid 3D qua các frame LiDAR bằng ego-pose: người gán nhãn vẽ keyframe trong CVAT, EgoProp đề xuất phần còn lại và chỉ ra frame cần duyệt.">
   <meta name="referrer" content="no-referrer">
-  <title>EgoProp — Từ keyframe đến cả hành trình</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/intro.css"></head>
-<body class="brief">
-<header class="bar">
-  <a class="brand" href="/"><i class="orb"></i>EgoProp</a>
-  <nav aria-label="Điều hướng chính"><a href="#features">Công năng</a><a href="#impact">Hiệu suất</a><a href="#time">Thời gian</a><a href="#method">Nguyên lý</a></nav>
-  <div class="controls"><button id="theme" aria-label="Chế độ tối" aria-pressed="false">☾</button><a class="pill dark" href="/login">Start <i aria-hidden="true">↗</i></a></div>
+  <title>EgoProp — Gán nhãn cuboid 3D chỉ ở keyframe</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2711%27 fill=%27%23142a1f%27/%3E%3Ccircle cx=%2716%27 cy=%278%27 r=%273.4%27 fill=%27%23c7ed60%27/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="/traffic-road.webp">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/be-vietnam-pro-vietnamese-600-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/egofield.css">
+</head>
+<body class="site night">
+<a class="skip" href="#main">Bỏ qua điều hướng</a>
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="logo" href="/" aria-label="EgoProp, trang chủ"><i aria-hidden="true"></i>EgoProp</a>
+    <nav aria-label="Điều hướng chính"><a href="#how">Cách hoạt động</a><a href="#features">Công năng</a><a href="#benchmark">Kết quả</a><a href="#time">Ước tính</a><a href="#faq">Hỏi đáp</a></nav>
+    <div class="nav-actions"><button id="theme" class="icon-btn" aria-label="Chế độ tối" aria-pressed="true">☀</button><a class="btn btn-lime btn-sm" href="/login">Mở workspace</a></div>
+  </div>
 </header>
-<main>
-  <section class="cover">
-    <div class="headline">
-      <span class="chip">Gán nhãn LiDAR 3D</span>
-      <h1>Vẽ vài keyframe.<br>Duyệt <em>cả quỹ đạo.</em></h1>
-      <p>Đánh dấu xe ở một vài frame trong CVAT. EgoProp đề xuất cuboid cho các frame còn lại và chỉ ra những vị trí bạn cần xem kỹ.</p>
-      <div class="actions"><a class="pill lime" href="/login">Start <i aria-hidden="true">↗</i></a><a class="pill glass" href="#features">Khám phá công năng</a></div>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="egofield" data-egofield data-focus="0.72 0.46" aria-hidden="true"></div>
+    <div class="wrap hero-body">
+      <p class="badge"><span></span>N1-02B · Gán nhãn LiDAR 3D</p>
+      <h1 id="hero-title">Vẽ 6 keyframe.<br><span class="hl">EgoProp lo 35 frame còn lại.</span></h1>
+      <p class="hero-lead">EgoProp dùng ego-pose và điểm LiDAR để đề xuất cuboid giữa các keyframe trong CVAT, giữ nguyên ID của track và đánh dấu những frame cần người xem lại.</p>
+      <div class="cta-row"><a class="btn btn-lime" href="/login">Mở workspace <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="btn btn-ghost" href="#how">Xem cách hoạt động</a></div>
     </div>
-    <aside class="callout">
-      <div class="trackline" aria-hidden="true">● ┄┄ ● ┄┄ ● ┄┄ ●</div>
-      <h2>Một track, 41 frame</h2>
-      <p>Xem cách 6 keyframe thủ công tạo ra 35 box đề xuất trong bài kiểm thử LiDAR tổng hợp.</p>
-      <a href="#impact">Xem kết quả <span aria-hidden="true">↗</span></a>
-    </aside>
+    <div class="wrap proof" aria-label="Kết quả đo">
+      <dl>
+        <div><dt>Ít lần vẽ mới hơn</dt><dd class="num">85,4%</dd></div>
+        <div><dt>Sai số tâm trung bình</dt><dd class="num">0,46 m</dd></div>
+        <div><dt>IoU 3D trung bình</dt><dd class="num">0,785</dd></div>
+        <div><dt>Frame đạt ngưỡng strict</dt><dd class="num">30/35</dd></div>
+      </dl>
+      <p class="proof-note">Đo trên clip moving-vehicle · OpenScene v1.1 · 6 keyframe, 35 frame nội suy · phương pháp C</p>
+    </div>
   </section>
-  <section class="inside" id="impact" aria-labelledby="efficiency-title">
-    <div class="label">Hiệu suất gán nhãn</div>
-    <h2 id="efficiency-title">Bạn vẽ sáu. EgoProp <em>nối phần còn lại.</em></h2>
-    <p>Trong bài kiểm thử trên dữ liệu LiDAR tổng hợp, người gán nhãn vẽ một box sau mỗi tám frame. EgoProp dùng sáu keyframe đó để đề xuất vị trí và hướng của xe ở các frame giữa.</p>
-    <dl class="eff-metrics"><div><dt>Keyframe vẽ tay</dt><dd>6</dd></div><div><dt>Box được đề xuất</dt><dd>+35</dd></div><div><dt>Frame để kiểm tra</dt><dd>41</dd></div></dl>
-    <figure class="propagation"><figcaption><strong>Quỹ đạo nhìn từ trên xuống</strong><span>Track tổng hợp · frame 0–40</span></figcaption>
-    <div class="prop-body"><svg viewBox="40 0 620 250" role="img" aria-labelledby="bev-title bev-desc"><title id="bev-title">Vị trí và hướng box trên mặt phẳng BEV</title><desc id="bev-desc">Viền box biểu diễn xe ở frame đang xem. Các dấu trên đường tâm biểu diễn vị trí xe qua các frame, theo cùng tỷ lệ.</desc>
+
+  <section class="stack-band" aria-label="Công cụ tương thích">
+    <div class="wrap stack-row"><span class="eyebrow-plain">Làm việc cùng công cụ đội bạn đang dùng</span><ul><li>CVAT 3D</li><li>OpenScene v1.1</li><li>nuScenes</li><li>Chrome · Edge</li></ul></div>
+  </section>
+
+  <section class="sec" id="problem" aria-labelledby="problem-title">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow"><b>01</b>Vấn đề</p>
+        <h2 class="title" id="problem-title">Gán nhãn 3D tốn công nhất ở những frame lặp lại.</h2>
+        <p class="lead">Một chiếc xe xuất hiện trong 41 frame liên tiếp, và người gán nhãn phải đặt lại cuboid ở từng frame, dù vị trí chỉ thay đổi rất ít.</p>
+      </div>
+      <ol class="pains">
+        <li><span class="num">41</span><div><h3>Box vẽ tay cho mỗi track</h3><p>Cùng một vật thể được vẽ lại ở mọi frame, mỗi lần đều phải chỉnh vị trí, hướng và kích thước.</p></div></li>
+        <li><span class="num">≠</span><div><h3>Xe đỗ cũng “trôi” khi xe mang cảm biến chạy</h3><p>Tọa độ trong hệ LiDAR đổi theo từng frame. Sao chép box sang frame sau cho sai số tâm 4,92 m trên clip thử nghiệm.</p></div></li>
+        <li><span class="num">?</span><div><h3>Không biết frame nào cần xem lại</h3><p>Không có tín hiệu ưu tiên, người duyệt phải rà toàn bộ track để tìm box lệch hoặc thiếu điểm LiDAR.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec sec-tint" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="eyebrow"><b>02</b>Cách hoạt động</p>
+      <h2 class="title" id="how-title">Vẽ một lần, duyệt theo ngoại lệ.</h2>
+      <ol class="steps">
+        <li><span class="step-tag">Trong CVAT</span><b class="num">01</b><h3>Vẽ keyframe</h3><p>Đặt cuboid cho xe ở vài frame, ví dụ mỗi 8 frame một lần, rồi lưu job như bình thường.</p></li>
+        <li><span class="step-tag">EgoProp · tự động</span><b class="num">02</b><h3>Lan truyền cuboid</h3><p>Bù chuyển động bằng ego-pose, nội suy quỹ đạo theo thời gian và tinh chỉnh tâm theo điểm quét. ID của track được giữ nguyên.</p></li>
+        <li><span class="step-tag">EgoProp → CVAT</span><b class="num">03</b><h3>Duyệt và ghi về</h3><p>Mỗi box có mức tin cậy xanh, vàng hoặc đỏ. Bạn xem frame bị cảnh báo trước, chỉnh trên BEV rồi áp dụng vào CVAT.</p></li>
+      </ol>
+      <figure class="propagation">
+        <figcaption><strong>Một track, 41 frame</strong><span>Bài kiểm thử LiDAR tổng hợp · frame 0–40</span></figcaption>
+        <div class="prop-body"><svg viewBox="40 0 620 250" role="img" aria-labelledby="bev-title bev-desc"><title id="bev-title">Vị trí và hướng box trên mặt phẳng BEV</title><desc id="bev-desc">Viền box biểu diễn xe ở frame đang xem. Các dấu trên đường tâm biểu diễn vị trí xe qua các frame, theo cùng tỷ lệ.</desc>
     <defs><pattern id="bev-grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#496454" stroke-width="1"/></pattern></defs>
     <rect x="40" width="620" height="250" fill="url(#bev-grid)"/>
     <polyline id="prop-path" points="260,125 264.2,125 268.4,125 272.6,125 276.8,125 281,125 285.2,125 289.4,125 293.6,125 297.8,125 302,125 306.2,125 310.4,125 314.6,125 318.8,125 323,125 327.2,125 331.4,125 335.6,125 339.8,125 344,125 348.2,125 352.4,125 356.6,125 360.8,125 365,125 369.2,125 373.4,125 377.6,125 381.8,125 386,125 390.2,125 394.4,125 398.6,125 402.8,125 407,125 411.2,125 415.4,125 419.6,125 423.8,125 428,125" fill="none" stroke="#dedfc9" stroke-width="2"/>
@@ -79,27 +115,82 @@
 <g class="prop-frame" data-frame="sample-39" transform="translate(423.8 125)"><g class="footprint" visibility="hidden" transform="rotate(-2.865)"><rect x="-168" y="-84" width="336" height="168" rx="3"/><path d="M156 -9l9 9 -9 9"/></g><circle r="2" fill="#e8f0e9"/></g>
 <g class="prop-frame" data-frame="sample-40" transform="translate(428 125)"><g class="footprint"  transform="rotate(-2.865)"><rect x="-184.8" y="-84" width="369.6" height="168" rx="3"/><path d="M172.8 -9l9 9 -9 9"/></g><rect x="-4" y="-4" width="8" height="8" fill="#dcf394"/></g>
     <path d="M62 204v5h84v-5" fill="none" stroke="white"/><text x="62" y="232" fill="white" font-size="16">1 m</text></svg>
-    <div class="prop-readout"><small id="prop-frame-id">FRAME 40</small><h3 id="prop-phase">Kiểm tra</h3><p id="prop-description">Duyệt đề xuất và chỉnh box khi cần trước khi hoàn tất track.</p><strong id="prop-count">35/35 đề xuất · 41/41 frame có box</strong></div></div>
-    <div class="prop-strip" aria-hidden="true"><i class="anchor-cell" data-frame="sample-0"></i><i class="proposal-cell" data-frame="sample-1"></i><i class="proposal-cell" data-frame="sample-2"></i><i class="proposal-cell" data-frame="sample-3"></i><i class="proposal-cell" data-frame="sample-4"></i><i class="proposal-cell" data-frame="sample-5"></i><i class="proposal-cell" data-frame="sample-6"></i><i class="proposal-cell" data-frame="sample-7"></i><i class="anchor-cell" data-frame="sample-8"></i><i class="proposal-cell" data-frame="sample-9"></i><i class="proposal-cell" data-frame="sample-10"></i><i class="proposal-cell" data-frame="sample-11"></i><i class="proposal-cell" data-frame="sample-12"></i><i class="proposal-cell" data-frame="sample-13"></i><i class="proposal-cell" data-frame="sample-14"></i><i class="proposal-cell" data-frame="sample-15"></i><i class="anchor-cell" data-frame="sample-16"></i><i class="proposal-cell" data-frame="sample-17"></i><i class="proposal-cell" data-frame="sample-18"></i><i class="proposal-cell" data-frame="sample-19"></i><i class="proposal-cell" data-frame="sample-20"></i><i class="proposal-cell" data-frame="sample-21"></i><i class="proposal-cell" data-frame="sample-22"></i><i class="proposal-cell" data-frame="sample-23"></i><i class="anchor-cell" data-frame="sample-24"></i><i class="proposal-cell" data-frame="sample-25"></i><i class="proposal-cell" data-frame="sample-26"></i><i class="proposal-cell" data-frame="sample-27"></i><i class="proposal-cell" data-frame="sample-28"></i><i class="proposal-cell" data-frame="sample-29"></i><i class="proposal-cell" data-frame="sample-30"></i><i class="proposal-cell" data-frame="sample-31"></i><i class="anchor-cell" data-frame="sample-32"></i><i class="proposal-cell" data-frame="sample-33"></i><i class="proposal-cell" data-frame="sample-34"></i><i class="proposal-cell" data-frame="sample-35"></i><i class="proposal-cell" data-frame="sample-36"></i><i class="proposal-cell" data-frame="sample-37"></i><i class="proposal-cell" data-frame="sample-38"></i><i class="proposal-cell" data-frame="sample-39"></i><i class="anchor-cell" data-frame="sample-40"></i></div>
-    <div class="prop-legend"><span><i class="anchor-cell"></i>Vẽ thủ công</span><span><i class="proposal-cell"></i>Đề xuất cần duyệt</span><span><i class="empty-cell"></i>Chưa sinh box</span></div>
-    <div class="prop-controls" role="group" aria-label="Xem giai đoạn" hidden><button type="button" aria-pressed="false">Vẽ</button><button type="button" aria-pressed="false">Nội suy</button><button type="button" aria-pressed="true">Kiểm tra</button></div>
-    </figure><div class="eff-saving"><strong>85,4%</strong><div><b>Ít lần vẽ mới hơn</b><p>Thay vì vẽ mới cả 41 box, bạn vẽ 6 keyframe. Cả 35 đề xuất vẫn cần được kiểm tra.</p></div></div>
-  </section>
-  <section class="inside" id="features">
-    <div class="label">Công năng</div>
-    <h2>Từ đám mây điểm<br>đến <em>cuboid đã duyệt.</em></h2>
-    <div class="cards">
-      <article><img src="/trajectory.webp" width="800" height="460" loading="lazy" alt="Các box của một xe từ frame 16 đến 24 trên mặt phẳng BEV"><h3>Nội suy chuyển động</h3><p>Kết hợp quỹ đạo giữa các keyframe với điểm LiDAR để ước lượng vị trí và hướng xe ở từng frame.</p></article>
-      <article><img src="/confidence.webp" width="800" height="460" loading="lazy" alt="Điểm LiDAR quanh box cảnh báo và dải màu ưu tiên theo frame"><h3>Ưu tiên frame cần xem</h3><p>Xem box từ trên cao và chuyển tới cảnh báo kế tiếp. Mỗi cảnh báo cho biết box lệch quỹ đạo hay thiếu điểm LiDAR.</p></article>
-      <article><img src="/frame-review.webp" width="800" height="460" loading="lazy" alt="Hình chiếu box đang duyệt trên đám mây điểm ở frame 21"><h3>Chỉnh sửa trong CVAT</h3><p>Mở đúng frame của track đang duyệt, sửa cuboid rồi lưu. Tải lại BEV để thấy ngay vị trí vừa chỉnh.</p></article>
+          <div class="prop-readout"><small id="prop-frame-id">FRAME 40</small><h3 id="prop-phase">Kiểm tra</h3><p id="prop-description">Duyệt đề xuất và chỉnh box khi cần trước khi hoàn tất track.</p><strong id="prop-count">35/35 đề xuất · 41/41 frame có box</strong></div>
+        </div>
+        <div class="prop-strip" aria-hidden="true"><i class="anchor-cell" data-frame="sample-0"></i><i class="proposal-cell" data-frame="sample-1"></i><i class="proposal-cell" data-frame="sample-2"></i><i class="proposal-cell" data-frame="sample-3"></i><i class="proposal-cell" data-frame="sample-4"></i><i class="proposal-cell" data-frame="sample-5"></i><i class="proposal-cell" data-frame="sample-6"></i><i class="proposal-cell" data-frame="sample-7"></i><i class="anchor-cell" data-frame="sample-8"></i><i class="proposal-cell" data-frame="sample-9"></i><i class="proposal-cell" data-frame="sample-10"></i><i class="proposal-cell" data-frame="sample-11"></i><i class="proposal-cell" data-frame="sample-12"></i><i class="proposal-cell" data-frame="sample-13"></i><i class="proposal-cell" data-frame="sample-14"></i><i class="proposal-cell" data-frame="sample-15"></i><i class="anchor-cell" data-frame="sample-16"></i><i class="proposal-cell" data-frame="sample-17"></i><i class="proposal-cell" data-frame="sample-18"></i><i class="proposal-cell" data-frame="sample-19"></i><i class="proposal-cell" data-frame="sample-20"></i><i class="proposal-cell" data-frame="sample-21"></i><i class="proposal-cell" data-frame="sample-22"></i><i class="proposal-cell" data-frame="sample-23"></i><i class="anchor-cell" data-frame="sample-24"></i><i class="proposal-cell" data-frame="sample-25"></i><i class="proposal-cell" data-frame="sample-26"></i><i class="proposal-cell" data-frame="sample-27"></i><i class="proposal-cell" data-frame="sample-28"></i><i class="proposal-cell" data-frame="sample-29"></i><i class="proposal-cell" data-frame="sample-30"></i><i class="proposal-cell" data-frame="sample-31"></i><i class="anchor-cell" data-frame="sample-32"></i><i class="proposal-cell" data-frame="sample-33"></i><i class="proposal-cell" data-frame="sample-34"></i><i class="proposal-cell" data-frame="sample-35"></i><i class="proposal-cell" data-frame="sample-36"></i><i class="proposal-cell" data-frame="sample-37"></i><i class="proposal-cell" data-frame="sample-38"></i><i class="proposal-cell" data-frame="sample-39"></i><i class="anchor-cell" data-frame="sample-40"></i></div>
+        <div class="prop-foot">
+          <div class="prop-legend"><span><i class="anchor-cell"></i>Vẽ thủ công</span><span><i class="proposal-cell"></i>Đề xuất cần duyệt</span><span><i class="empty-cell"></i>Chưa sinh box</span></div>
+          <div class="prop-controls" role="group" aria-label="Xem giai đoạn" hidden><button type="button" aria-pressed="false">Vẽ</button><button type="button" aria-pressed="false">Nội suy</button><button type="button" aria-pressed="true">Kiểm tra</button></div>
+        </div>
+      </figure>
+      <dl class="stat-row">
+        <div><dt>Keyframe vẽ tay</dt><dd class="num">6</dd></div>
+        <div><dt>Box được đề xuất</dt><dd class="num">+35</dd></div>
+        <div><dt>Frame có box</dt><dd class="num">41</dd></div>
+        <div><dt>Cả 35 đề xuất vẫn được người duyệt kiểm tra trước khi ghi về CVAT.</dt></div>
+      </dl>
     </div>
   </section>
 
-  <section class="inside study" id="time">
-  <div class="label">Ước tính cho một track 41 frame</div>
-  <h2>Bớt bao nhiêu <em>thời gian vẽ?</em></h2>
-  <p>Ước tính cho cùng track gồm <a href="#impact">6 keyframe và 35 đề xuất cần duyệt</a>.</p>
-  <div class="impact-grid"><div class="impact-settings"><h3>Giả định của bạn</h3>
+  <section class="sec sec-deep" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <p class="eyebrow"><b>03</b>Công năng</p>
+      <h2 class="title" id="features-title">Từ đám mây điểm đến cuboid đã duyệt.</h2>
+      <div class="bento">
+        <article class="b-wide"><img src="/trajectory.webp" width="800" height="460" loading="lazy" alt="Các box của một xe từ frame 16 đến 24 trên mặt phẳng BEV"><div><span class="step-tag">Nội suy</span><h3>Quỹ đạo bám theo xe</h3><p>Kết hợp quỹ đạo giữa các keyframe với điểm LiDAR để ước lượng vị trí và hướng xe ở từng frame.</p></div></article>
+        <article class="b-wide"><img src="/confidence.webp" width="800" height="460" loading="lazy" alt="Điểm LiDAR quanh box cảnh báo và dải màu ưu tiên theo frame"><div><span class="step-tag">Mức tin cậy</span><h3>Xem frame rủi ro trước</h3><p>Mỗi cảnh báo nêu lý do: box lệch quỹ đạo, thiếu điểm LiDAR hay chuyển động bất thường. Cảnh báo chỉ để ưu tiên, không tự xóa nhãn.</p></div></article>
+        <article class="b-wide"><img src="/frame-review.webp" width="800" height="460" loading="lazy" alt="Hình chiếu box đang duyệt trên đám mây điểm ở frame 21"><div><span class="step-tag">CVAT</span><h3>Sửa và ghi trả an toàn</h3><p>Chỉnh box trên BEV, xác nhận đúng task, job và track rồi áp dụng. EgoProp đọc lại CVAT để xác minh sau khi ghi.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="method" aria-labelledby="method-title">
+    <div class="wrap research">
+      <p class="eyebrow"><b>04</b>Nguyên lý</p>
+      <h2 class="title" id="method-title">Điều gì giữ box đúng vị trí?</h2>
+      <p class="lead">Khi xe mang cảm biến di chuyển, ngay cả xe đang đỗ cũng đổi tọa độ trong hệ LiDAR. Bốn bước dưới đây đưa box về cùng hệ quy chiếu, tinh chỉnh vị trí và xác định frame cần kiểm tra.</p>
+      <div class="pipeline"><ol><li><span>01</span><h3>Bù chuyển động của xe mang cảm biến</h3><p>Pose của từng frame đưa các keyframe từ hệ LiDAR về cùng hệ tọa độ thế giới.</p></li><li><span>02</span><h3>Nội suy quỹ đạo theo thời gian</h3><p>PCHIP nối tâm XY theo timestamp. Hướng xe đi theo cung ngắn nhất giữa hai keyframe.</p></li><li><span>03</span><h3>Tinh chỉnh tâm theo điểm quét</h3><p>Điểm LiDAR trong hai box keyframe lân cận tạo thành mẫu để tìm vị trí tâm ở frame trung gian.</p></li><li><span>04</span><h3>Chọn frame cần duyệt trước</h3><p>Lượng điểm, độ khớp mẫu và tính nhất quán của chuyển động quyết định mức ưu tiên review.</p></li></ol><div class="tiles"><button type="button" data-detail="1" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/pose.svg" alt="Hai hệ trục LiDAR được quy về hệ thế giới"><strong>01 · Pose</strong><small>Xem chi tiết</small><template><h3>Bù chuyển động của xe mang cảm biến</h3><p>Khi xe mang cảm biến rẽ, tâm của xe đang đỗ cũng đổi tọa độ trong hệ LiDAR. EgoProp biến đổi cả tâm và hướng của box trước khi nối các keyframe. Khi đưa kết quả về CVAT, hệ thống dùng pose nghịch đảo của chính frame đó.</p><p>Minh họa nguyên lý — không phải dữ liệu thực nghiệm</p></template></button><button type="button" data-detail="2" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/trajectory.webp" alt="Quỹ đạo các box của xe ở frame 16–24"><strong>02 · PCHIP</strong><small>Xem chi tiết</small><template><h3>Nội suy quỹ đạo theo thời gian</h3><p>Độ cao Z được nội suy tuyến tính. Box đề xuất lấy kích thước từ keyframe đầu. Thuật toán chỉ sinh box giữa hai đầu mút đã xác nhận và giữ hình học gốc của box thủ công khi ghi trả.</p><p>BEV · moving-vehicle</p></template></button><button type="button" data-detail="3" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/frame-review.webp" alt="Điểm quét và hình chiếu box phương pháp C ở sample 21"><strong>03 · LiDAR</strong><small>Xem chi tiết</small><template><h3>Tinh chỉnh tâm theo điểm quét</h3><p>Sau bước PCHIP, EgoProp so mẫu với scan hiện tại trên lưới trong mặt phẳng ngang của xe. Độ dịch có điểm khớp cao nhất tinh chỉnh tâm XY của box.</p><p>BEV · moving-vehicle</p></template></button><button type="button" data-detail="4" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/confidence.webp" alt="Một box cần review cùng dải mức ưu tiên trên timeline"><strong>04 · T15 v2</strong><small>Xem chi tiết</small><template><h3>Chọn frame cần duyệt trước</h3><p>T15 v2 đối chiếu box với điểm LiDAR gần nó và các quỹ đạo suy ra từ keyframe. Người duyệt có thể mở một cảnh báo để xem lý do, hoặc kiểm tra bất kỳ frame nào trên timeline.</p><p>BEV · moving-vehicle</p></template></button></div></div>
+      <p class="note">Khi vật bị che hoặc có ít điểm LiDAR, người duyệt vẫn cần đối chiếu trực tiếp.</p>
+      <dialog id="step-dialog" aria-label="Chi tiết bước thuật toán"><form method="dialog"><button>Đóng</button></form><div></div></dialog>
+    </div>
+  </section>
+
+  <section class="sec sec-tint" id="benchmark" aria-labelledby="bench-title">
+    <div class="wrap research">
+      <p class="eyebrow"><b>05</b>Kết quả</p>
+      <h2 class="title" id="bench-title">Chính xác hơn mọi cách lan truyền đơn giản.</h2>
+      <p class="lead">Cùng một xe trên clip moving-vehicle, 6 keyframe và 35 frame nội suy. Bốn phương pháp được chấm bằng nhãn chuẩn của OpenScene.</p>
+      <div id="metrics"></div>
+      <div class="chart-card">
+        <fieldset id="metric-choice"><legend>So sánh bốn phương pháp</legend></fieldset><p id="scale"></p><div id="bars"></div>
+      </div>
+      <div class="compare">
+        <div class="compare-head"><h3>Trên cùng một frame</h3><p>Sample 21 · frame <code>df520f2cf3525c34</code> · track <code>d5338ab6d5255f2a</code>. Hai bên dùng cùng điểm LiDAR, phép chiếu và tỷ lệ. Kéo vạch chia để so vị trí box.</p></div>
+        <div class="compare-label"><span>Nội suy tuyến tính</span><span>EgoProp · C</span></div>
+        <div class="reveal"><img width="1120" height="500" loading="lazy" src="/compare-C.webp" alt="Box EgoProp trên cùng đám mây điểm"><img width="1120" height="500" loading="lazy" src="/compare-baseline.webp" alt="Box nội suy tuyến tính trên cùng frame"><i aria-hidden="true"></i><input type="range" min="0" max="100" value="50" aria-label="Phần trăm ảnh nội suy tuyến tính bên trái"></div>
+      </div>
+      <h3 class="sub">Bảng benchmark đầy đủ</h3>
+      <div class="bench-table">
+      <div class="bench-cap"><span>Clip moving-vehicle · 35 frame nội suy · nhãn chuẩn OpenScene</span><span class="bench-key"><i></i>Tốt nhất mỗi cột</span></div>
+      <div class="table-wrap" tabindex="0" aria-label="Bảng benchmark, cuộn ngang khi cần"><table>
+      <thead><tr><th scope="col">Phương pháp</th><th scope="col">Sai số tâm TB<small>↓ thấp hơn tốt hơn</small></th><th scope="col">IoU 3D TB<small>↑ cao hơn tốt hơn</small></th><th scope="col">Đạt ngưỡng strict<small>↑ trên 35 frame</small></th></tr></thead><tbody>
+      <tr><td data-sub="Baseline A · sao chép box">Sao chép box trong hệ LiDAR</td><td>4,92 m</td><td>0,149</td><td>0/35</td></tr>
+      <tr><td data-sub="Baseline · nội suy, không bù ego-pose">Nội suy tuyến tính trong hệ LiDAR</td><td>0,93 m</td><td>0,587</td><td>4/35</td></tr>
+      <tr><td data-sub="Baseline B · chỉ bù ego-pose">Giữ box cố định trong hệ thế giới</td><td>14,40 m</td><td>0,194</td><td>7/35</td></tr>
+      <tr class="ours"><td data-sub="Ego-pose + PCHIP + bám điểm LiDAR">EgoProp · phương pháp C</td><td data-delta="−51% so với baseline tốt nhất">0,46 m</td><td data-delta="+0,198 so với baseline tốt nhất">0,785</td><td data-delta="+23 frame so với baseline tốt nhất">30/35</td></tr></tbody></table></div>
+      <p class="bench-note">Ngưỡng strict: sai số tâm ≤ 0,3 m, yaw ≤ 5°, IoU 3D ≥ 0,7 với ô tô, cùng đạt trên một frame. Baseline tốt nhất là giá trị tốt nhất trong ba baseline ở từng cột.</p>
+    </div>
+      <div class="bench-foot"><a class="btn-file" href="/moving-vehicle-summary.csv" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Tải kết quả đầy đủ (CSV)</a></div>
+      <details><summary>So với CVAT và các bộ theo dõi 3D</summary><p>Track mode của CVAT cho phép sửa keyframe để cập nhật các frame ở giữa. EgoProp bổ sung pose, đối sánh điểm LiDAR và lý do cảnh báo cho từng box. Trên clip này, sai số tâm trung bình giảm khoảng 51% so với baseline tuyến tính do repo triển khai.</p><p>Với bộ theo dõi 3D dựa trên detector, chất lượng còn phụ thuộc mô hình phát hiện và bước ghép danh tính giữa các frame. EgoProp nhận danh tính xe từ track đã chọn và dùng các box thủ công làm mốc. Repo chưa có phép đo trực tiếp với CVAT hoặc sản phẩm thương mại trên cùng clip.</p><a href="https://docs.cvat.ai/docs/annotation/manual-annotation/modes/track-mode-basics/">Tài liệu Track mode của CVAT</a></details>
+    </div>
+  </section>
+
+  <section class="sec" id="time" aria-labelledby="time-title">
+    <div class="wrap">
+      <p class="eyebrow"><b>06</b>Ước tính</p>
+      <h2 class="title" id="time-title">Đội của bạn tiết kiệm được bao nhiêu?</h2>
+      <p class="lead">Nhập thời gian thực tế của đội cho một track 41 frame, gồm <a class="text-link" href="#how">6 keyframe và 35 đề xuất cần duyệt</a>. Kết quả cập nhật ngay.</p>
+      <div class="impact-grid"><div class="impact-settings"><h3>Giả định của bạn</h3>
   <label for="scenario">Kịch bản minh họa</label> <select id="scenario"><option value="fast">Vẽ nhanh</option><option value="default" selected>Mặc định</option><option value="complex">Track phức tạp</option><option value="custom" disabled>Tùy chỉnh</option></select>
   <div class="impact-field"><label for="draw-seconds">Vẽ một box</label><div><input type="range" min="1" max="120" data-limit="120" value="30" aria-label="Vẽ một box (giây)"><input type="number" id="draw-seconds" min="1" max="3600" value="30" required aria-describedby="draw-seconds-unit draw-seconds-error"><span id="draw-seconds-unit">giây</span></div><small id="draw-seconds-error" role="status"></small></div>
 <div class="impact-field"><label for="review-seconds">Duyệt một đề xuất</label><div><input type="range" min="0" max="30" data-limit="30" value="5" aria-label="Duyệt một đề xuất (giây)"><input type="number" id="review-seconds" min="0" max="3600" value="5" required aria-describedby="review-seconds-unit review-seconds-error"><span id="review-seconds-unit">giây</span></div><small id="review-seconds-error" role="status"></small></div>
@@ -108,33 +199,56 @@
 <div class="impact-field"><label for="wait-seconds">Chờ sinh và áp dụng</label><div><input type="range" min="0" max="120" data-limit="120" value="20" aria-label="Chờ sinh và áp dụng (giây)"><input type="number" id="wait-seconds" min="0" max="3600" value="20" required aria-describedby="wait-seconds-unit wait-seconds-error"><span id="wait-seconds-unit">giây</span></div><small id="wait-seconds-error" role="status"></small></div>
   <button type="button" id="reset-impact">Đặt lại</button></div>
   <div class="impact-result"><div class="label">Kết quả ước tính</div><h3 id="time-result"><span id="direction">Tiết kiệm</span><strong id="duration">13 phút</strong></h3><p id="time-breakdown">Giảm 63,4% thời gian</p>
-  <div class="time-bars"><div class="bar-heading"><b>Vẽ thủ công</b><span>20,5 phút</span></div><div class="time-track" aria-hidden="true"><i class="manual" style="width:100%"></i></div><div class="bar-heading"><b>EgoProp</b><span>7,5 phút</span></div><div class="time-track" aria-hidden="true"><i class="part0" style="width:14.634146341463415%"></i><i class="part1" style="width:14.227642276422765%"></i><i class="part2" style="width:6.097560975609756%"></i><i class="part3" style="width:1.6260162601626016%"></i></div></div>
+  <div class="time-bars"><div class="bar-heading"><b>Vẽ thủ công</b><span>20,5 phút</span></div><div class="time-track" aria-hidden="true"><i class="manual"></i></div><div class="bar-heading"><b>EgoProp</b><span>7,5 phút</span></div><div class="time-track" aria-hidden="true"><i class="part0"></i><i class="part1"></i><i class="part2"></i><i class="part3"></i></div></div>
   <dl class="impact-legend"><div><dt><i class="part0"></i>Vẽ keyframe</dt><dd>180 giây</dd></div><div><dt><i class="part1"></i>Duyệt đề xuất</dt><dd>175 giây</dd></div><div><dt><i class="part2"></i>Sửa box</dt><dd>75 giây</dd></div><div><dt><i class="part3"></i>Chờ áp dụng</dt><dd>20 giây</dd></div></dl>
   <p class="estimate-note">Kịch bản giả định dựa trên thông số bạn nhập, chưa có số bấm giờ người dùng. Tổng thời gian EgoProp gồm cả duyệt 35 đề xuất, sửa box và chờ kết quả.</p><span class="impact-sr" role="status" id="impact-status"></span></div></div>
-  <details><summary>Cách tính và giới hạn của ước tính</summary><p>Thủ công = 41 × thời gian vẽ một box. EgoProp = 6 × thời gian vẽ + 35 × thời gian duyệt + số box cần sửa × thời gian sửa thêm mỗi box + thời gian chờ.</p><p>Lấy thời gian thủ công trừ thời gian EgoProp để tính phần tiết kiệm, rồi chia cho thời gian thủ công để tính tỷ lệ. Mức giảm 85,4% chỉ tính số lần vẽ mới trên track này.</p></details>
+  
+      <details><summary>Cách tính và giới hạn của ước tính</summary><p>Thủ công = 41 × thời gian vẽ một box. EgoProp = 6 × thời gian vẽ + 35 × thời gian duyệt + số box cần sửa × thời gian sửa thêm mỗi box + thời gian chờ.</p><p>Lấy thời gian thủ công trừ thời gian EgoProp để tính phần tiết kiệm, rồi chia cho thời gian thủ công để tính tỷ lệ. Mức giảm 85,4% chỉ tính số lần vẽ mới trên track này.</p></details>
+    </div>
   </section>
 
-<section class="inside study research" id="method"><div class="label">Phương pháp</div><h2>Điều gì giữ box <em>đúng vị trí?</em></h2>
-<p>Khi xe mang cảm biến chuyển động, ngay cả xe đang đỗ cũng đổi tọa độ trong hệ LiDAR. Bốn bước dưới đây đưa box về cùng hệ quy chiếu, tinh chỉnh vị trí và xác định frame cần kiểm tra.</p>
-<div class="pipeline"><ol><li><span>01</span><h3>Bù chuyển động của xe mang cảm biến</h3><p>Pose của từng frame đưa các keyframe từ hệ LiDAR về cùng hệ tọa độ thế giới.</p></li><li><span>02</span><h3>Nội suy quỹ đạo theo thời gian</h3><p>PCHIP nối tâm XY theo timestamp. Hướng xe đi theo cung ngắn nhất giữa hai keyframe.</p></li><li><span>03</span><h3>Tinh chỉnh tâm theo điểm quét</h3><p>Điểm LiDAR trong hai box keyframe lân cận tạo thành mẫu để tìm vị trí tâm ở frame trung gian.</p></li><li><span>04</span><h3>Chọn frame cần duyệt trước</h3><p>Lượng điểm, độ khớp mẫu và tính nhất quán của chuyển động quyết định mức ưu tiên review.</p></li></ol><div class="tiles"><button type="button" data-detail="1" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/pose.svg" alt="Hai hệ trục LiDAR được quy về hệ thế giới"><strong>01 · Pose</strong><small>Xem chi tiết</small><template><h3>Bù chuyển động của xe mang cảm biến</h3><p>Khi xe mang cảm biến rẽ, tâm của xe đang đỗ cũng đổi tọa độ trong hệ LiDAR. EgoProp biến đổi cả tâm và hướng của box trước khi nối các keyframe. Khi đưa kết quả về CVAT, hệ thống dùng pose nghịch đảo của chính frame đó.</p><p>Minh họa nguyên lý — không phải dữ liệu thực nghiệm</p></template></button><button type="button" data-detail="2" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/trajectory.webp" alt="Quỹ đạo các box của xe ở frame 16–24"><strong>02 · PCHIP</strong><small>Xem chi tiết</small><template><h3>Nội suy quỹ đạo theo thời gian</h3><p>Độ cao Z được nội suy tuyến tính. Box đề xuất lấy kích thước từ keyframe đầu. Thuật toán chỉ sinh box giữa hai đầu mút đã xác nhận và giữ hình học gốc của box thủ công khi ghi trả.</p><p>BEV · moving-vehicle</p></template></button><button type="button" data-detail="3" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/frame-review.webp" alt="Điểm quét và hình chiếu box phương pháp C ở sample 21"><strong>03 · LiDAR</strong><small>Xem chi tiết</small><template><h3>Tinh chỉnh tâm theo điểm quét</h3><p>Sau bước PCHIP, EgoProp so mẫu với scan hiện tại trên lưới trong mặt phẳng ngang của xe. Độ dịch có điểm khớp cao nhất tinh chỉnh tâm XY của box.</p><p>BEV · moving-vehicle</p></template></button><button type="button" data-detail="4" aria-haspopup="dialog"><img loading="lazy" width="800" height="460" src="/confidence.webp" alt="Một box cần review cùng dải mức ưu tiên trên timeline"><strong>04 · T15 v2</strong><small>Xem chi tiết</small><template><h3>Chọn frame cần duyệt trước</h3><p>T15 v2 đối chiếu box với điểm LiDAR gần nó và các quỹ đạo suy ra từ keyframe. Người duyệt có thể mở một cảnh báo để xem lý do, hoặc kiểm tra bất kỳ frame nào trên timeline.</p><p>BEV · moving-vehicle</p></template></button></div></div>
-<p><strong>Khi ít điểm hoặc bị che khuất, người duyệt vẫn cần đối chiếu trực tiếp.</strong></p>
-<dialog id="step-dialog" aria-label="Chi tiết bước thuật toán"><form method="dialog"><button>Đóng</button></form><div></div></dialog></section>
-<section class="inside study research" id="benchmark"><div class="label">Kết quả thực nghiệm</div><h2>Kết quả trên clip <em>moving-vehicle</em></h2><p>Cùng một xe, 6 keyframe và 35 frame nội suy. Các ô dưới đây cho biết kết quả của EgoProp · phương pháp C.</p>
-<div id="metrics"></div><fieldset id="metric-choice"><legend>So sánh bốn phương pháp</legend></fieldset><p id="scale"></p><div id="bars"></div>
-<h3>So sánh trên cùng frame</h3><p>Clip moving-vehicle · sample 21 · frame ID <code>df520f2cf3525c34</code> · track <code>d5338ab6d5255f2a</code>. Hai bên dùng cùng điểm LiDAR, phép chiếu BEV, tâm nhìn và tỷ lệ. Đường xanh là box đề xuất của từng phương pháp.</p>
-<div class="compare-label"><strong>Nội suy tuyến tính</strong><strong>EgoProp · C</strong></div>
-<div class="reveal"><img width="1120" height="500" loading="lazy" src="/compare-C.webp" alt="Box EgoProp trên cùng đám mây điểm"><img width="1120" height="500" loading="lazy" src="/compare-baseline.webp" alt="Box nội suy tuyến tính trên cùng frame"><i aria-hidden="true"></i><input type="range" min="0" max="100" value="50" aria-label="Phần trăm ảnh nội suy tuyến tính bên trái"></div>
-<p>Kéo vạch chia hoặc dùng phím mũi tên để đối chiếu vị trí hai box.</p><h3>Bảng benchmark đầy đủ</h3>
-    <div class="table-wrap" tabindex="0" aria-label="Bảng benchmark, cuộn ngang khi cần"><table><thead><tr><th>Phương pháp</th><th>Sai số tâm TB</th><th>IoU 3D TB</th><th>Đạt ngưỡng strict</th></tr></thead><tbody>
-    <tr><td>Sao chép box trong hệ LiDAR</td><td>4,92 m</td><td>0,149</td><td>0/35</td></tr>
-    <tr><td>Nội suy tuyến tính trong hệ LiDAR</td><td>0,93 m</td><td>0,587</td><td>4/35</td></tr>
-    <tr><td>Giữ box cố định trong hệ thế giới</td><td>14,40 m</td><td>0,194</td><td>7/35</td></tr>
-    <tr><td>EgoProp · phương pháp C</td><td>0,46 m</td><td>0,785</td><td>30/35</td></tr></tbody></table></div>
-    <p><a href="/moving-vehicle-summary.csv" download>Tải bảng kết quả của clip (CSV)</a></p>
-    <details><summary>So với CVAT và các bộ theo dõi 3D</summary><p>Track mode của CVAT cho phép sửa keyframe để cập nhật các frame ở giữa. EgoProp bổ sung pose, đối sánh điểm LiDAR và lý do cảnh báo cho từng box. Trên clip này, sai số tâm trung bình giảm khoảng 51% so với baseline tuyến tính do repo triển khai.</p><p>Với bộ theo dõi 3D dựa trên detector, chất lượng còn phụ thuộc mô hình phát hiện và bước ghép danh tính giữa các frame. EgoProp nhận danh tính xe từ track đã chọn và dùng các box thủ công làm mốc. Repo chưa có phép đo trực tiếp với CVAT hoặc sản phẩm thương mại trên cùng clip.</p><a href="https://docs.cvat.ai/docs/annotation/manual-annotation/modes/track-mode-basics/">Tài liệu Track mode của CVAT</a></details>
+  <section class="sec sec-tint" id="faq" aria-labelledby="faq-title">
+    <div class="wrap split faq">
+      <div>
+        <p class="eyebrow"><b>07</b>Hỏi đáp</p>
+        <h2 class="title" id="faq-title">Câu hỏi thường gặp</h2>
+        <p class="lead">Chưa thấy câu trả lời? Xem <a class="text-link" href="/guide.html">hướng dẫn sử dụng</a> đầy đủ.</p>
+      </div>
+      <div class="qa">
+        <details><summary>Dữ liệu có rời khỏi máy của tôi không?</summary><p>Không. Dịch vụ EgoProp chạy local trên máy bạn và làm việc trực tiếp với máy chủ CVAT của đội. Token đăng nhập được giữ trong cookie HttpOnly trong một ngày.</p></details>
+        <details><summary>EgoProp có thay thế CVAT không?</summary><p>Không. Bạn vẫn vẽ keyframe và lưu job trong CVAT. EgoProp đọc track, sinh đề xuất và chỉ ghi về khi bạn xác nhận đúng task, job và track.</p></details>
+        <details><summary>Có cần GPU hay huấn luyện mô hình không?</summary><p>Không. EgoProp không huấn luyện detector hay tracker. Thuật toán dựa trên hình học, nội suy theo thời gian và đối sánh điểm LiDAR.</p></details>
+        <details><summary>Hỗ trợ những dữ liệu nào?</summary><p>OpenScene v1.1 (8 camera và LiDAR) và nuScenes. Point cloud dạng PCD nhị phân hoặc BIN của nuScenes, kèm manifest chứa timestamp và pose của từng frame.</p></details>
+        <details><summary>Khi nào vẫn cần người duyệt kỹ?</summary><p>Khi vật bị che khuất, có ít điểm LiDAR hoặc đổi hướng đột ngột giữa hai keyframe. Những frame này được gắn cảnh báo vàng hoặc đỏ để bạn xem trước.</p></details>
+        <details><summary>Giới hạn hiện tại là gì?</summary><p>Bản MVP xử lý từng track liên tục. Track có frame đánh dấu outside cần tách thành đoạn liên tục trước khi mở trong EgoProp.</p></details>
+      </div>
+    </div>
   </section>
-  <section class="closing" id="approach"><div class="label">Quy trình</div><h2>Bắt đầu từ <em>job CVAT</em><br>của bạn.</h2><p>Lưu keyframe trong CVAT, mở job bằng EgoProp rồi chọn scene và track để xem đề xuất đầu tiên.</p><a class="pill lime" href="/login">Start <i aria-hidden="true">↗</i></a></section>
+
+  <section class="wrap final" id="approach" aria-labelledby="final-title">
+    <div class="final-card">
+      <div class="egofield" data-egofield data-focus="0.76 0.5" aria-hidden="true"></div>
+      <div class="final-body">
+        <p class="eyebrow on-deep"><b>→</b>Bắt đầu</p>
+        <h2 class="title" id="final-title">Bắt đầu từ job CVAT của bạn.</h2>
+        <ol class="mini-steps"><li>Lưu keyframe trong CVAT</li><li>Mở job bằng EgoProp</li><li>Duyệt đề xuất và áp dụng</li></ol>
+        <div class="cta-row"><a class="btn btn-lime" href="/login">Mở workspace <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="btn btn-ghost" href="/guide.html">Hướng dẫn sử dụng</a></div>
+      </div>
+    </div>
+  </section>
 </main>
-<footer><a class="brand" href="/">EgoProp</a><a href="/guide.html">Hướng dẫn sử dụng</a></footer>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand"><a class="logo" href="/"><i aria-hidden="true"></i>EgoProp</a><p>Lan truyền cuboid 3D qua các frame bằng ego-pose. Dự án N1-02B · AI20K, 12/2026.</p></div>
+    <div><h4>Sản phẩm</h4><a href="#how">Cách hoạt động</a><a href="#features">Công năng</a><a href="#benchmark">Kết quả</a><a href="#time">Ước tính</a></div>
+    <div><h4>Tài nguyên</h4><a href="/guide.html">Hướng dẫn sử dụng</a><a href="/moving-vehicle-summary.csv" download>Kết quả benchmark (CSV)</a><a href="https://docs.cvat.ai/docs/annotation/manual-annotation/modes/track-mode-basics/">Track mode của CVAT</a></div>
+    <div><h4>Đội ngũ</h4><span>Nguyễn Hữu Thịnh · Dữ liệu và tọa độ</span><span>Đào Bình An · Nội suy chuyển động</span><span>Nguyễn Nhật Minh · CVAT và tích hợp</span><span>Nguyễn Minh Triết · Đánh giá và metric</span><span>Đinh Hữu Thái An · User test và demo</span></div>
+  </div>
+  <div class="wrap foot-base"><span>© 2026 EgoProp</span><span class="num">OpenScene v1.1 · nuScenes · CVAT</span></div>
+</footer>
+<script src="/egofield.js" defer></script>
+<script src="/site.js" defer></script>
 <script src="/intro.js" defer></script>
-<script defer src="/research.js"></script></body></html>
+<script src="/research.js" defer></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ def package(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     website = out / "website"
     website.mkdir(exist_ok=True)
-    for name in ("index.html", "start.html", "intro.css", "intro.js", "research.js", "pose.svg", "compare-C.webp", "compare-baseline.webp", "trajectory.webp", "confidence.webp", "frame-review.webp", "moving-vehicle-summary.csv", "traffic-overhead.webp", "road-interchange.webp", "landing.js", "style.css", "job-link.js", "guide.html"):
+    for name in ("index.html", "start.html", "intro.css", "intro.js", "research.js", "pose.svg", "compare-C.webp", "compare-baseline.webp", "trajectory.webp", "confidence.webp", "frame-review.webp", "moving-vehicle-summary.csv", "traffic-overhead.webp", "road-interchange.webp", "landing.js", "style.css", "job-link.js", "guide.html", "site.css", "site.js", "egofield.css", "egofield.js", "traffic-road.webp", "traffic-cars.webp", "bg-lidar-light.webp", "bg-lidar-tint.webp", "bg-lidar-dark.webp", "bg-lidar-dark-tint.webp", "bg-road-tint.webp", "bg-road-dark.webp", "track-asphalt.webp", "track-concrete.webp", "track-kerb.webp", "f1-kerb.webp", "f1-turf.webp", "night-asphalt.webp"):
         shutil.copyfile(ROOT / "web/dist" / name, website / name)
     # The separately hosted landing page launches the workspace on the visitor's machine.
     landing = website / "index.html"
