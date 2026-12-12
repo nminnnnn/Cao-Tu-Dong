@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
-from http.cookies import CookieError
-from http.cookies import SimpleCookie
+import copy
+from dataclasses import dataclass
+import hashlib
+from threading import RLock
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -17,6 +19,7 @@ import io
 
 from .cvat import CvatClient, origin_url
 from .service import ReviewService
+from .datasets import bind_dataset, imported_catalog, import_scene
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web" / "dist"
@@ -47,12 +50,35 @@ def browse_scene(root: Path, folder: str, field: str) -> dict:
     return dict(folder=directory.relative_to(root).as_posix(), entries=entries)
 
 
-def make_handler(service: ReviewService, port: int):
+@dataclass
+class Login:
+    workspace: ReviewService
+    expires: float
+    csrf: str
+
+
+def job_metadata(service: ReviewService, task: int, job_id: int) -> tuple[dict, dict]:
+    job = service.client.request(f"/api/jobs/{job_id}")
+    if job["task_id"] != task or service.client.request(f"/api/tasks/{task}").get("dimension") != "3d":
+        raise ValueError("Task/job không khớp hoặc task không phải 3D")
+    return job, service.client.request(f"/api/tasks/{task}/data/meta")
+
+
+def make_handler(base: ReviewService, port: int, public_origin: str = "", shared: bool = False):
     csrf = secrets.token_urlsafe(32)
-    active_session = ("", 0.0)
+    isolated = shared or bool(public_origin)
+    logins, owners = {}, {}
+    registry_lock, write_lock = RLock(), RLock()
+    cookie_flags = "; Secure" if public_origin else ""
     session_cookie_name = f"egoprop_session_{port}"
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     origins = {"http://" + host for host in hosts}
+
+    if public_origin:
+        origins = {origin_url(public_origin)}
+        hosts = {urlsplit(origin_url(public_origin)).netloc}
+        if urlsplit(public_origin).scheme != "https":
+            raise ValueError("Public origin cần dùng HTTPS")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -76,20 +102,39 @@ def make_handler(service: ReviewService, port: int):
         def json(self, data: dict, status: int = 200) -> None:
             self.send(status, json.dumps(data, ensure_ascii=False, allow_nan=False).encode(), "application/json; charset=utf-8")
 
-        def signed_in(self) -> bool:
-            try:
-                # Inspect this session cookie independently of unrelated local-app cookies.
-                values = []
+        def login(self):
+            with registry_lock:
+                for key in [k for k, v in logins.items() if v.expires <= time.time()]:
+                    del logins[key]
                 for entry in self.headers.get("Cookie", "").split(";"):
-                    name, separator, value = entry.strip().partition("=")
-                    if separator and name == session_cookie_name:
-                        values.append(value)
+                    name, sep, key = entry.strip().partition("=")
+                    if sep and name == session_cookie_name and key in logins:
+                        self.session_key = key
+                        return logins[key]
+            return None
 
-                session_id, expires = active_session
-                return bool(session_id and time.time() < expires and
-                            any(secrets.compare_digest(value, session_id) for value in values))
-            except (CookieError, TypeError):
-                return False
+        def sessions(self, service):
+            with service.lock:
+                snapshots = [service.summary(s) for s in service.sessions.values()]
+            if isolated:
+                allowed = set()
+                for job in {s["job"] for s in snapshots}:
+                    try:
+                        service.client.request(f"/api/jobs/{int(job)}")
+                    except ValueError:
+                        continue
+                    allowed.add(job)
+                snapshots = [s for s in snapshots if s["job"] in allowed]
+            return snapshots
+
+        def check_job(self, service, session_id):
+            if isolated:
+                session = service.session(session_id)
+                service.client.request(f"/api/jobs/{int(session['job'])}")
+
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(120)
 
         def valid_host(self) -> bool:
             if self.headers.get("Host") not in hosts:
@@ -102,17 +147,27 @@ def make_handler(service: ReviewService, port: int):
                 return
             url = urlsplit(self.path)
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
+            login = self.login()
+            service = login.workspace if login else base
             try:
-                if url.path == "/api/status":
-                    if not self.signed_in():
+                if login and "session" in query:
+                    self.check_job(service, query["session"])
+                if url.path == "/healthz":
+                    self.json({"status": "ok"})
+                elif url.path == "/api/status":
+                    if not login:
                         self.json(dict(authenticated=False, workspace_api=3, csrf=csrf, cvat_origin=service.client.origin))
                         return
                     self.json(dict(version="0.1.0", workspace_api=3, cvat_origin=service.client.origin,
                                    authenticated=bool(service.client.token), allow_write=service.allow_write,
                                    auth_scheme=getattr(service.client, "auth_scheme", "Bearer"),
-                                   scene_root=str(service.scene_root), datasets=dataset_catalog(service.scene_root), csrf=csrf,
-                                   sessions=[service.summary(s) for s in service.sessions.values()]))
-                elif url.path.startswith("/api/") and not self.signed_in():
+                                   can_switch_local=not bool(public_origin),
+                                   account_scope=service.scene_root.name if isolated else '',
+                                   scene_root='workspace' if isolated else str(service.scene_root),
+                                   datasets={} if isolated else dataset_catalog(service.scene_root),
+                                   imports=imported_catalog(service.scene_root), csrf=login.csrf,
+                                   sessions=self.sessions(service)))
+                elif url.path.startswith("/api/") and not login:
                     self.json({"error": "Cần đăng nhập CVAT"}, 401)
                 elif url.path == "/api/frame":
                     self.json(service.frame(query["session"], query["frame_id"]))
@@ -120,6 +175,8 @@ def make_handler(service: ReviewService, port: int):
                     self.json(service.summary(service.session(query["session"])))
                 elif url.path == "/api/frame-link":
                     self.json(service.frame_link(query["session"], query["frame_id"]))
+                elif url.path == "/examples/poses.csv":
+                    self.send(200, (ROOT / "docs/examples/poses.csv").read_bytes(), "text/csv; charset=utf-8")
                 elif url.path == "/extension.zip":
                     buffer = io.BytesIO()
                     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -131,7 +188,7 @@ def make_handler(service: ReviewService, port: int):
                     path = WEB / ("index.html" if url.path == "/" else "review.html" if url.path == "/open" else url.path.lstrip("/"))
                     if path.resolve() == (WEB / "review.html").resolve() and not (query.get("task") and query.get("job")):
                         path = WEB / "task.html"
-                    if path.resolve() in {(WEB / name).resolve() for name in ("review.html", "task.html")} and not self.signed_in():
+                    if path.resolve() in {(WEB / name).resolve() for name in ("review.html", "task.html")} and not login:
                         self.send_response(303)
                         self.send_header("Location", "/login" + ("?" + url.query if url.query else ""))
                         self.send_header("Cache-Control", "no-store")
@@ -149,80 +206,138 @@ def make_handler(service: ReviewService, port: int):
                 self.json({"error": str(exc) or "Không tìm thấy frame"}, 400)
 
         def do_POST(self) -> None:
-            nonlocal active_session
+            login = self.login()
+            service = login.workspace if login else base
             if not self.valid_host():
                 return
             if (self.headers.get("Origin") not in origins
-                    or not secrets.compare_digest(self.headers.get("X-EgoProp-CSRF", ""), csrf)):
+                    or not secrets.compare_digest(self.headers.get("X-EgoProp-CSRF", ""), login.csrf if login else csrf)):
                 self.json({"error": "Yêu cầu phải xuất phát từ trang EgoProp local"}, 403)
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
+                url = urlsplit(self.path)
+                if url.path == "/api/import-dataset":
+                    if not login:
+                        self.json({"error": "Cần đăng nhập CVAT"}, 401)
+                        return
+                    if self.headers.get_content_type() != "application/zip":
+                        raise ValueError("Cần gửi tệp ZIP")
+                    query = {k: v[0] for k, v in parse_qs(url.query).items()}
+                    job, meta = job_metadata(service, int(query["task"]), int(query["job"]))
+                    self.json(import_scene(service.scene_root, self.rfile, length, query["mode"],
+                                           query.get("name", ""), job, meta))
+                    return
                 if not 0 < length <= 65536 or self.headers.get_content_type() != "application/json":
                     raise ValueError("Cần payload JSON tối đa 64 KiB")
                 data = json.loads(self.rfile.read(length))
-                path = urlsplit(self.path).path
+                if not isinstance(data, dict):
+                    raise ValueError("Cần một đối tượng JSON")
+                if login and "session" in data:
+                    self.check_job(service, data["session"])
+                path = url.path
                 if path == "/api/connect":
                     username = data.get("username")
                     password = data.get("password")
                     if not isinstance(username, str) or not username.strip() or not isinstance(password, str) or not password:
                         raise ValueError("Nhập tên đăng nhập và mật khẩu CVAT")
-                    origin = service.client.origin
+                    origin = origin_url(data.get("origin", service.client.origin))
+                    if origin != service.client.origin:
+                        if public_origin or not login:
+                            raise ValueError("Chỉ đổi máy chủ từ Cài đặt của phiên EgoProp local")
+                        origin_url(origin, loopback=True)
+                    if login and any(run.get("status") == "running" for run in service.runs.values()):
+                        raise ValueError("Chờ sinh box hoàn tất trước khi chuyển kết nối")
                     if urlsplit(origin).scheme != "https" and urlsplit(origin).hostname not in {"localhost", "127.0.0.1", "::1"}:
                         raise ValueError("Cần địa chỉ CVAT HTTPS khi đăng nhập từ máy chủ bên ngoài")
-                    login = CvatClient(origin).request("/api/auth/login", "POST",
+                    credentials = CvatClient(origin).request("/api/auth/login", "POST",
                                                        {"username": username.strip(), "password": password})
-                    token = login.get("key") if isinstance(login, dict) else None
+                    token = credentials.get("key") if isinstance(credentials, dict) else None
                     if not isinstance(token, str) or not token:
                         raise ValueError("CVAT chưa cấp phiên đăng nhập. Kiểm tra phương thức xác thực của máy chủ.")
                     candidate = CvatClient(origin, token, "Token")
                     user = candidate.request("/api/users/self")
+                    if "task" in data:
+                        task_id = int(data["task"])
+                        if candidate.request(f"/api/tasks/{task_id}").get("dimension") != "3d":
+                            raise ValueError("Chọn một task CVAT 3D")
+                        if "job" in data and candidate.request(f"/api/jobs/{int(data['job'])}")["task_id"] != task_id:
+                            raise ValueError("Job không thuộc task đã chọn")
                     session_id = secrets.token_urlsafe(32)
-                    with service.lock:
-                        service.client.token = token
-                        service.client.auth_scheme = candidate.auth_scheme
-                        active_session = (session_id, time.time() + 86400)
-                    self.credential_cookie = f"{session_cookie_name}={session_id}; Max-Age=86400; Path=/; HttpOnly; SameSite=Strict"
+                    with registry_lock:
+                        if isolated or origin != base.client.origin:
+                            user_id = int(user["id"])
+                            owner = hashlib.sha256(f"{origin}/{user_id}".encode()).hexdigest()
+                            directory = base.state_dir / "accounts" / owner
+                            if owner not in owners:
+                                owners[owner] = ReviewService(CvatClient(origin), directory, directory / "drafts", base.allow_write)
+                            # Share the owner's draft state while keeping each login's CVAT client.
+                            workspace = copy.copy(owners[owner])
+                            workspace.client = candidate
+                        else:
+                            logins.clear()
+                            workspace = base
+                            workspace.client.token = token
+                            workspace.client.auth_scheme = candidate.auth_scheme
+                        if login:
+                            logins.pop(self.session_key, None)
+                        logins[session_id] = Login(workspace, time.time() + 86400, secrets.token_urlsafe(32))
+                    self.credential_cookie = f"{session_cookie_name}={session_id}; Max-Age=86400; Path=/; HttpOnly; SameSite=Strict{cookie_flags}"
                     self.json(dict(connected=True, username=user.get("username", "CVAT")))
-                elif not self.signed_in():
+                elif not login:
                     self.json({"error": "Cần đăng nhập CVAT"}, 401)
                 elif path == "/api/logout":
                     with service.lock:
                         if any(run.get("status") == "running" for run in service.runs.values()):
                             raise ValueError("Chờ sinh box hoàn tất trước khi đăng xuất")
-                        active_session = ("", 0.0)
+                        with registry_lock:
+                            logins.pop(self.session_key, None)
                         service.client.token = ""
-                    self.credential_cookie = f"{session_cookie_name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"
+                    self.credential_cookie = f"{session_cookie_name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict{cookie_flags}"
                     self.json({"logged_out": True})
-                elif path == "/api/browse":
+                elif path == "/api/browse" and not isolated:
                     self.json(browse_scene(service.scene_root, data.get("folder", "."), data.get("field", "")))
                 elif path == "/api/task-jobs":
                     self.json({"jobs": service.task_jobs(int(data["task"]))})
                 elif path == "/api/job":
                     self.json(service.open_job(int(data["task"]), int(data["job"])))
                 elif path == "/api/link":
+                    if isolated or "dataset_id" in data:
+                        job, meta = job_metadata(service, int(data["task"]), int(data["job"]))
+                        paths, _ = bind_dataset(service.scene_root, data["dataset_id"], job, meta)
+                        data = {k: data[k] for k in ("job", "task", "track")} | paths
                     self.json(service.link(data))
                 elif path == "/api/edit-box":
                     self.json(service.edit_box(data["session"], data["frame_id"], data["points"], data.get("revision")))
                 elif path == "/api/keyframes":
                     self.json(service.select_keyframes(data["session"], data.get("revision"), data["keyframes"]))
                 elif path == "/api/generate":
-                    self.json(service.generate(data["session"], data["keyframes"]))
+                    with service.lock:
+                        if isolated and any(r["status"] == "running" for r in service.runs.values()):
+                            raise ValueError("Chờ tác vụ sinh box của tài khoản hoàn tất")
+                        run = service.generate(data["session"], data["keyframes"])
+                    self.json(run)
                 elif path in {"/api/review-decision", "/api/save-review"}:
                     self.json(service.review(data["session"], data["revision"], data["version"],
                                              frame_id=data.get("frame_id"), decision=data.get("decision"),
                                              save=path == "/api/save-review"))
                 elif path == "/api/finish-export":
-                    self.json(service.finish_export(data["session"], data["revision"], data["version"], data.get("confirmed") is True))
+                    with write_lock:
+                        self.json(service.finish_export(data["session"], data["revision"], data["version"], data.get("confirmed") is True))
                 elif path == "/api/apply":
-                    self.json(service.apply(data["session"], data["revision"], data.get("confirmed") is True, data.get("saved_review", "")))
+                    with write_lock:
+                        self.json(service.apply(data["session"], data["revision"], data.get("confirmed") is True, data.get("saved_review", "")))
                 elif path == "/api/reload":
                     self.json(service.reload(data["session"], data["frame_id"]))
                 elif path == "/api/verify-link":
                     self.json(service.verify_link(data["session"], data["link"], data["frame_id"]))
                 else:
                     self.json({"error": "Không tìm thấy API"}, 404)
-            except (ValueError, KeyError, TypeError, OSError, StopIteration) as exc:
+            except OSError as exc:
+                message = ("Không đọc/ghi được tệp: " + Path(exc.filename).name
+                           if exc.filename else "Lỗi đọc/ghi dataset")
+                self.json({"error": message}, 400)
+            except (ValueError, KeyError, TypeError, IndexError, OverflowError, RecursionError, StopIteration) as exc:
                 self.json({"error": str(exc) or "Dữ liệu yêu cầu không hợp lệ"}, 400)
 
     return Handler
@@ -245,13 +360,19 @@ def main() -> None:
     parser.add_argument("--scene-root", type=Path, default=ROOT)
     parser.add_argument("--state-dir", type=Path, default=ROOT / "results" / "egoprop-local")
     parser.add_argument("--allow-write", action="store_true", help="Enable confirmed single-track CVAT PATCH")
+    parser.add_argument("--shared", action="store_true", help="Isolate datasets and drafts by CVAT account on loopback")
+    parser.add_argument("--public-origin", default="", help="HTTPS EgoProp origin served by a reverse proxy on this host")
     args = parser.parse_args()
+    if args.public_origin:
+        args.public_origin = origin_url(args.public_origin)
+        if not args.public_origin.startswith("https://") or not origin_url(args.cvat).startswith("https://"):
+            parser.error("Public mode requires HTTPS origins for EgoProp and CVAT")
     if not 1 <= args.port <= 65535:
         parser.error("port phải nằm trong 1..65535")
     service = ReviewService(CvatClient(origin_url(args.cvat), os.environ.get("EGOPROP_CVAT_TOKEN", ""), args.auth_scheme),
                             args.scene_root, args.state_dir, args.allow_write)
     try:
-        server = WorkspaceServer(("127.0.0.1", args.port), make_handler(service, args.port))
+        server = WorkspaceServer(("127.0.0.1", args.port), make_handler(service, args.port, args.public_origin, args.shared))
     except OSError as exc:
         parser.exit(1, f"Không mở được cổng {args.port}. Kiểm tra dịch vụ đang chạy. {exc}\n")
     print(f"EgoProp: http://127.0.0.1:{args.port} | CVAT: {service.client.origin} | write: {args.allow_write}", flush=True)

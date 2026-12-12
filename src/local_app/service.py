@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
 import json
+import time
 from pathlib import Path
 from threading import RLock, Thread
 import uuid
@@ -41,7 +42,15 @@ class ReviewService:
         path = self.state_dir / f"{session['id']}.json"
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps(session, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-        temp.replace(path)
+        # Windows indexers may briefly hold an otherwise valid destination file.
+        for attempt in range(5):
+            try:
+                temp.replace(path)
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) not in {5, 32} or attempt == 4:
+                    raise
+                time.sleep(.025 * (attempt + 1))
 
     def task_jobs(self, task: int) -> list:
         info = self.client.request(f"/api/tasks/{task}")
