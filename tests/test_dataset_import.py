@@ -129,9 +129,10 @@ def test_shared_catalog_generate_apply_isolated(setup_scene, monkeypatch):
         assert call("/api/link", payload, a)[0] == 200
         assert not call("/api/status", auth=b)[1]["imports"]
         assert call("/api/link", payload, b)[0] == 400
-        assert call("/api/status", auth=b)[1]["datasets"] == catalog
+        assert call("/api/status", auth=b)[1]["datasets"] == {}
         assert call("/api/link", scene, a)[0] == 400
-        data = dict(task=7, job=63, track=19, dataset_name="demo")
+        assert call("/api/link", dict(task=7, job=63, track=19, dataset_name="demo"), a)[0] == 400
+        data = payload
         code, draft, _ = call("/api/link", data, a)
         assert code == 200
         sid = draft["id"]
@@ -156,7 +157,7 @@ def test_shared_catalog_generate_apply_isolated(setup_scene, monkeypatch):
         code, _, cookie = call("/api/connect", switch | {"origin":"http://localhost:9090"}, a)
         assert code == 200
         switched = call("/api/status", auth={"Cookie":cookie.split(";")[0]})[1]
-        assert switched["cvat_origin"] == "http://localhost:9090" and switched["datasets"] == catalog and switched["sessions"] == []
+        assert switched["cvat_origin"] == "http://localhost:9090" and switched["datasets"] == {} and switched["sessions"] == []
         assert not call("/api/status", auth=a)[1]["authenticated"]
         assert call("/api/status", auth=b)[1]["cvat_origin"] == cvat.origin
     finally:

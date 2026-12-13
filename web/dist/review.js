@@ -254,16 +254,15 @@ function sessionDatasetId(prior) {
   return '';
 }
 function loadDatasets() {
-  datasets = new Map(Object.entries(status.datasets));
+  datasets = new Map();
   const select = $('#dataset');
   select.replaceChildren(new Option('Chọn bộ dữ liệu', ''));
-  for (const name of datasets.keys()) select.add(new Option(name, name));
   for (const [id, item] of Object.entries(status.imports || {})) {
     datasets.set(id, {dataset_id: id});
     select.add(new Option(item.name + ' · ' + item.frames + ' scan', id));
   }
   select.value = localStorage.getItem(taskDatasetKey()) || '';
-  if (!datasets.size) select.options[0].text = 'Chưa cấu hình bộ dữ liệu';
+  if (!datasets.size) select.options[0].text = 'Tải ZIP lên để mở dataset';
 }
 const importHelp = {
   csv: 'Đặt poses.csv ở gốc ZIP. Đường dẫn trong mỗi dòng phải trỏ đến scan binary PCD.',
@@ -282,7 +281,9 @@ $('#import-form').addEventListener('submit', event => {
     const result = $('#import-result');
     result.textContent = '';
     const file = $('#import-file').files[0];
-    if (!job || !file) throw new Error('Chọn job và tệp ZIP trước khi tải lên.');
+    if (!job || !file) throw new Error('Chọn job và tệp ZIP trước khi hoàn tất.');
+    if (!$('#track').value) throw new Error('Chọn track cuboid trước khi hoàn tất.');
+    if (session && !confirm('Mở dataset mới? Phiên hiện tại được giữ để mở lại.')) return;
     const query = new URLSearchParams({job: job.job, task: job.task, mode: $('#import-mode').value, name: file.name});
     result.textContent = 'Đang tải và kiểm tra scan, pose và frame CVAT…';
     try {
@@ -298,7 +299,10 @@ $('#import-form').addEventListener('submit', event => {
       $('#dataset').value = item.id;
       $('#import-file').value = '';
       const preview = item.preview.map(row => row.cvat_frame + ' → ' + row.file).join(' · ');
-      result.textContent = 'Đã ghép ' + item.matched + ' frame. ' + preview + '. Chọn track rồi mở dataset trên BEV.';
+      result.textContent = 'Đã ghép ' + item.matched + ' frame. ' + preview;
+      await linkConfiguredScene();
+      settings.close();
+      canvas.focus();
     } catch (error) {
       result.textContent = error.message;
       throw error;
@@ -464,7 +468,7 @@ async function linkConfiguredScene() {
   const dataset = datasets.get($('#dataset').value);
   if (!dataset) throw new Error('Chọn bộ dữ liệu cho task này.');
   const linked = await api('/api/link', {task: job.task, job: job.job, track: Number($('#track').value),
-    ...(dataset.dataset_id ? {dataset_id: dataset.dataset_id} : {dataset_name: $('#dataset').value})});
+    dataset_id: dataset.dataset_id});
   await resume(linked.id);
 }
 $('#scene-form').addEventListener('submit', event => {event.preventDefault(); action(async () => {
@@ -498,7 +502,7 @@ $('#confirm-apply').addEventListener('click', () => action(async () => {
     renderSession(); throw error;
   }
   $('#apply-dialog').close(); renderSession();
-  notify('Đã áp dụng và đọc lại xác minh track CVAT.');
+  window.alert('Áp dụng vào CVAT thành công. Đã đọc lại và xác minh track.');
   if (openAfterApply) await openCvat(frozen.frame_id);
 }));
 $('#open-cvat').addEventListener('click', () => {

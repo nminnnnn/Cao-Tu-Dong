@@ -24,7 +24,7 @@ Dự án N1-02B xây dựng EgoProp 3D để giảm thao tác lặp lại khi g�
 
 Xem [nhật ký tuần](docs/weekly-logs.md) để theo dõi đóng góp của từng thành viên và các thay đổi đã vào `main`.
 
-Để thử EgoProp, mở job CVAT của một scene đã chuẩn bị. Trong Cài đặt, chọn track và bộ dữ liệu tương ứng từ [danh mục scene](configs/datasets.json), rồi mở trên BEV. Với dữ liệu riêng, vào **Cài đặt → Chọn tệp từ máy**, chọn nguồn pose và tải ZIP của một scene (tối đa 512 MiB). Dùng cùng các scan đã nhập vào job CVAT. Sau khi hệ thống ghép frame thành công, chọn track và bấm **Mở dataset trên BEV**.
+Để thử EgoProp, mở job CVAT chứa scan của bạn. Trong **Cài đặt → Chọn tệp từ máy**, chọn nguồn pose và tải ZIP của một scene (tối đa 512 MiB). Chọn track cuboid rồi bấm **Hoàn tất** để tải, kiểm tra và mở dataset ngay trên BEV.
 
 ## Hướng dẫn sử dụng website và extension
 
@@ -45,9 +45,8 @@ Thay địa chỉ CVAT bằng địa chỉ máy chủ chứa job. Cờ `--allow-
 1. Mở **http://127.0.0.1:8000**, bấm **Start** để mở màn hình đăng nhập. Nhập tên tài khoản và mật khẩu CVAT rồi bấm **Đăng nhập**.
 2. Nếu dùng extension, vào `chrome://extensions` hoặc `edge://extensions`, bật **Developer mode**, chọn **Load unpacked** và mở thư mục [extension](extension). Trong **Options**, đặt địa chỉ CVAT và dịch vụ EgoProp giống bước trên. Tại tab job CVAT, bấm biểu tượng EgoProp để mở workspace ở frame đang xem.
 3. Sau đăng nhập, dán địa chỉ task CVAT (ví dụ `http://localhost:8080/tasks/62`) rồi bấm **Tiếp tục**. Nếu task có nhiều job, chọn job để mở BEV. Bạn cũng có thể dán link job trực tiếp. Trong workspace, chọn track cuboid ở **Cài đặt**.
-4. Trong **Cài đặt**, chọn **Bộ dữ liệu** tương ứng với task (ví dụ `moving-vehicle` hoặc `near-stationary-vehicle`) rồi bấm **Mở dataset trên BEV**. EgoProp ghi nhớ bộ dữ liệu theo máy chủ CVAT và task trong trình duyệt này.
+4. Trong **Cài đặt**, tải ZIP của dataset từ máy, chọn **Dataset bạn đã tải lên** tương ứng với task rồi bấm **Mở dataset trên BEV**. EgoProp ghi nhớ bộ dữ liệu theo máy chủ CVAT và task trong trình duyệt này.
 
-Người chuẩn bị dữ liệu khai báo mỗi bộ một lần trong [configs/datasets.json](configs/datasets.json) dưới thư mục `--scene-root`. Mỗi mục gồm đường dẫn tương đối tới manifest, bảng ánh xạ frame của bản xuất CVAT và thư mục gốc LiDAR. Tên PCD trong bảng phải khớp metadata của job. Bản clone mới cần chuẩn bị các tệp dữ liệu tương ứng.
 
 ### 3. Workflow xét duyệt và ghi CVAT
 

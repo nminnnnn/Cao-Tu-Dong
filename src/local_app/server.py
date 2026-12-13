@@ -39,9 +39,8 @@ def job_metadata(service: ReviewService, task: int, job_id: int) -> tuple[dict, 
     return job, service.client.request(f"/api/tasks/{task}/data/meta")
 
 
-def preset_for_session(catalog, session):
-    return session["manifest"].startswith("imports/") or any(paths["manifest"] == session["manifest"] and paths["mapping"] == session["mapping_path"]
-               and paths["data_root"] == session["data_root"] for paths in catalog.values())
+def uploaded_session(session):
+    return session["manifest"].startswith("imports/")
 
 
 def browse_scene(root: Path, folder: str, field: str) -> dict:
@@ -120,8 +119,7 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
 
         def sessions(self, service):
             with service.lock:
-                catalog = dataset_catalog(service.scene_root)
-                snapshots = [service.summary(s) for s in service.sessions.values() if preset_for_session(catalog, s)]
+                snapshots = [service.summary(s) for s in service.sessions.values() if uploaded_session(s)]
             if isolated:
                 allowed = set()
                 for job in {s["job"] for s in snapshots}:
@@ -135,8 +133,8 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
 
         def check_job(self, service, session_id):
             session = service.session(session_id)
-            if not preset_for_session(dataset_catalog(service.scene_root), session):
-                raise ValueError('Scene của phiên không có trong danh mục hiện tại')
+            if not uploaded_session(session):
+                raise ValueError('Chọn dataset đã tải lên để mở phiên')
             if isolated:
                 service.client.request(f"/api/jobs/{int(session['job'])}")
 
@@ -172,7 +170,7 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                                    can_switch_local=not bool(public_origin),
                                    account_scope=service.state_dir.parent.name if service is not base else '',
                                    scene_root='workspace' if isolated else str(service.scene_root),
-                                   datasets=dataset_catalog(service.scene_root), imports=imported_catalog(service.import_root),
+                                   datasets={}, imports=imported_catalog(service.import_root),
                                    csrf=login.csrf,
                                    sessions=self.sessions(service)))
                 elif url.path.startswith("/api/") and not login:
@@ -313,13 +311,10 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                 elif path == "/api/job":
                     self.json(service.open_job(int(data["task"]), int(data["job"])))
                 elif path == "/api/link":
-                    if "dataset_id" in data:
-                        job, meta = job_metadata(service, int(data["task"]), int(data["job"]))
-                        preset, _ = bind_dataset(service.import_root, data["dataset_id"], job, meta)
-                    else:
-                        preset = dataset_catalog(service.scene_root).get(data.get("dataset_name"))
-                    if preset is None:
-                        raise ValueError("Chọn bộ dữ liệu trong danh mục có sẵn")
+                    if not data.get("dataset_id"):
+                        raise ValueError("Tải ZIP của dataset lên trước khi mở BEV")
+                    job, meta = job_metadata(service, int(data["task"]), int(data["job"]))
+                    preset, _ = bind_dataset(service.import_root, data["dataset_id"], job, meta)
                     self.json(service.link({key: data[key] for key in ("task", "job", "track")} | preset))
                 elif path == "/api/edit-box":
                     self.json(service.edit_box(data["session"], data["frame_id"], data["points"], data.get("revision")))
