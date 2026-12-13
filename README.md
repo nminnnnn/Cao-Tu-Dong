@@ -1,8 +1,28 @@
-# tuat-thinh — EgoProp 3D
+# CuoiLop — EgoProp 3D
 
 > **Propagate cuboids once. Review only what matters.**
 
-Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
+Dự án N1-02B xây dựng EgoProp 3D để giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu xe tự hành. Người gán nhãn xác nhận keyframe của một track, EgoProp sinh cuboid giữa các mốc dựa trên ego-pose và LiDAR, rồi xếp ưu tiên các frame cần xem lại. Người dùng có thể chỉnh box trên BEV (góc nhìn từ trên xuống) và xác nhận ghi kết quả về CVAT.
+
+## Tổng quan dự án
+
+| Thành phần | Vai trò |
+|---|---|
+| Website và extension Chrome/Edge | Mở job CVAT, chọn track và dataset, duyệt timeline và chỉnh cuboid trên BEV. |
+| Dịch vụ Python | Xác thực với CVAT, kiểm tra ánh xạ frame, điều phối sinh box và lưu phiên xét duyệt. |
+| Dữ liệu và thuật toán | Đọc bộ dữ liệu đã chuẩn bị trong danh mục scene. Phương pháp C nội suy tâm XY bằng PCHIP trong hệ global và khớp mẫu khi có LiDAR. T15 v2 xếp ưu tiên xét duyệt. |
+| Benchmark và demo | Chấm A / baseline / B / C theo ngân sách keyframe, đối chứng CVAT Track trên một clip và hỗ trợ demo BEV ngoại tuyến. |
+
+Để mở một job trong EgoProp, cần ghép job với dataset có point cloud, timestamp và pose tương ứng. Luồng sinh box trong workspace cần tối thiểu hai keyframe đã lưu của cùng track. Người chuẩn bị dữ liệu đăng ký scene trong danh mục trước khi mở job. [Kiến trúc hệ thống](docs/architecture.md) · [Hướng dẫn dữ liệu](docs/EGOPROP_DEPLOY_CHECKLIST.md)
+
+### Tiến độ ghi nhận đến 13/12/2026
+
+- **T06:** Đã có baseline thủ công cho 4/4 clip, từ **1.214 đến 2.100 giây** mỗi lượt. Ba người tự bấm giờ và quy trình giữa các lượt có khác biệt. [Bàn giao T06](handoffs/T06.md)
+- **Benchmark hình học:** Ở gap 4 giây, trên mọi track ô tô của bốn đoạn OpenScene, phương pháp C hiện tại đạt **60,0%** box không cần vẽ hoặc sửa theo ngưỡng strict, so với **29,2%** của baseline nội suy trong hệ LiDAR. Trên riêng track xe `moving-vehicle`, C đạt **30/35** box tự sinh, CVAT Track 2.81.0 chạy offline đạt **4/35**. [Tổng hợp T17](handoffs/T17.md) · [Đối chứng CVAT](handoffs/T22/moving-vehicle-with-cvat.md)
+- **T16:** Có **một cặp đo** trên `moving-vehicle`: khoảng **938 giây thủ công** và **794 giây với tool**, lượt tool có tính thời gian tự vẽ keyframe. Hai lượt lần lượt đạt 30/41 và 27/41 frame theo ngưỡng tâm và yaw. Kết quả còn giới hạn ở một người, một clip và chưa tính IoU cho cặp đo này. [Bàn giao T16](handoffs/T16.md)
+- **Bàn giao:** Repo có kịch bản demo, nội dung slide, phương án chạy offline và runbook triển khai. Biên bản T18/T19 còn ghi việc thu video và kiểm tra tái tạo trên máy độc lập. [Demo T18](handoffs/T18.md) · [Đóng gói T19](handoffs/T19.md) · [Runbook](docs/DEPLOY_RUNBOOK.md)
+
+Xem [nhật ký tuần](docs/weekly-logs.md) để theo dõi đóng góp của từng thành viên và các thay đổi đã vào `main`.
 
 Để thử EgoProp, mở job CVAT của một scene đã chuẩn bị. Trong Cài đặt, chọn track và bộ dữ liệu tương ứng từ [danh mục scene](configs/datasets.json), rồi mở trên BEV.
 
@@ -216,10 +236,11 @@ Dùng cùng sequence, object ID, frame range và keyframe ban đầu cho mọi m
 | Method | Ý nghĩa |
 |---|---|
 | A — Copy box | Copy cuboid trước đó, không bù chuyển động |
-| Baseline — Interpolation không bù ego | Nội suy trong hệ cảm biến, dùng để so với cách mặc định của tool |
+| Baseline — Interpolation không bù ego | Đối chứng nội bộ nội suy trong hệ cảm biến |
 | B — Ego-pose | Bù chuyển động của ego-vehicle |
 | C — Ego-pose + interpolation | Bù ego-pose và nội suy object motion |
-| Manual | Reference theo protocol cố định |
+| CVAT Track | Đối chứng bổ sung dùng nội suy cuboid 3D của backend CVAT 2.81.0 trên clip moving-vehicle |
+| Manual | Quy trình gán nhãn thủ công để đo thời gian và thao tác theo T06/T16 |
 
 Primary metric là tỉ lệ box không phải vẽ và không phải sửa. Báo cáo phụ gồm 3D IoU, center error, yaw error, dimension consistency, ghost-box count và độ lệch frame xuất hiện/biến mất; luôn tách stationary/moving. Keyframe budget chạy ở 0,5/1/2/4/8 giây. Ngưỡng đề xuất: center ≤ 0,3 m, yaw ≤ 5°, IoU 3D ≥ 0,7 cho ô tô và ≥ 0,5 cho pedestrian/bike; phải báo thêm một mức lỏng hơn và ghi rõ các ngưỡng này là giả định cho tới khi đo.
 
@@ -227,7 +248,7 @@ Primary metric là tỉ lệ box không phải vẽ và không phải sửa. Bá
 ## Cấu trúc repo
 
 ```text
-tuat-thinh/
+CuoiLop/
 ├── README.md
 ├── RULES.md
 ├── configs/              # Cấu hình sequence và thí nghiệm
