@@ -1,7 +1,0 @@
-clip_id,method,gap_s,frame_id,object_id,category,level,reasons,lidar_points,reference_points,nearest_keyframe_s,center_shift_m,yaw_shift_deg,nearest_keyframe_s_raw,implied_speed_mps,implied_yaw_rate_deg_s,fit_points_template,fit_points_scene,fit_dx_m,fit_dy_m,fit_shift_m,fit_dyaw_deg,fit_inlier_fraction,motion_disagreement_m,motion_disagreement_deg
-clip,C,2.0,f1,car,vehicle,green,,32,40,0.5,0.6,0.0,0.5,0.0,0.0,,,,,,,,0.6000000000000001,0.0
-clip,C,2.0,f2,car,vehicle,red,ghost_suspect,0,40,1.0,0.0,0.0,1.0,0.0,0.0,,,,,,,,0.0,0.0
-clip,C,2.0,f3,car,vehicle,green,,40,40,0.5,0.2,0.0,0.5,0.0,0.0,,,,,,,,0.20000000000000018,0.0
-clip,C,2.0,f5,car,vehicle,green,,40,40,0.5,0.2,0.0,0.5,0.0,0.0,,,,,,,,0.2,0.0
-clip,C,2.0,f6,car,vehicle,green,,35,40,1.0,0.447,0.0,1.0,0.0,0.0,,,,,,,,0.44721359549995804,0.0
-clip,C,2.0,f7,car,vehicle,green,,28,40,0.5,1.077,0.0,0.5,0.0,0.0,,,,,,,,1.0770329614269007,0.0

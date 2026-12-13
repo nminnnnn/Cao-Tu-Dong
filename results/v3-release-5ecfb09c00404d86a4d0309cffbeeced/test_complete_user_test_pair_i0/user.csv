@@ -1,3 +1,0 @@
-test_id,record_status,measurement_status,participant_id,task_id,condition,order_index,repetition,scene_id,object_id,frame_start,frame_end,keyframe_count,start_timestamp,end_timestamp,duration_s,drawn_frames,edited_frames,accepted_auto_frames,rejected_auto_frames,correction_actions,evidence_path,quality_check_ref,label_class,notes
-u-manual,measured,measured,p-1,T16,manual,1,1,scene-0655,object-1,0,40,11,,,50.0,41,8,0,0,8,evidence/p-1/t16.json,sheet/p-1-t16,measured,
-u-tool,measured,measured,p-1,T16,tool,2,1,scene-0655,object-1,0,40,11,,,30.0,11,3,30,0,3,evidence/p-1/t16.json,sheet/p-1-t16,measured,

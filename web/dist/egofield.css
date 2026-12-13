@@ -1,0 +1,28 @@
+/* Shared animated background for the landing hero and the login panel. */
+@view-transition { navigation: auto; }
+.egofield { position: absolute; inset: 0; z-index: -2; overflow: hidden; border-radius: inherit; background: #0c241b; view-transition-name: egofield; pointer-events: none; container-type: size; }
+.egofield canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.egofield-hud { position: absolute; top: clamp(16px, 2.4vw, 28px); right: clamp(16px, 2.4vw, 28px); display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 999px; background: #071a1499; border: 1px solid #ffffff2e; color: #e8f3ec; font: 600 12px/1 Inter, "Segoe UI", sans-serif; letter-spacing: .01em; backdrop-filter: blur(8px); white-space: nowrap; }
+.egofield-hud b { font-weight: 650; }
+.egofield-frame { font-variant-numeric: tabular-nums; color: #bafcd2; }
+.egofield-live { width: 7px; height: 7px; border-radius: 50%; background: #c7ed60; box-shadow: 0 0 0 3px #c7ed6033; }
+.egofield-ticks { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.egofield-ticks i { width: 2px; height: 6px; border-radius: 1px; background: #ffffff3d; }
+.egofield-ticks i.kf { height: 12px; background: #c7ed6099; }
+.egofield-ticks i.now { background: #fff; height: 12px; box-shadow: 0 0 6px #fff; }
+.egofield-state { min-width: 6.6em; padding: 3px 8px; border-radius: 999px; text-align: center; background: #bafcd21f; color: #bafcd2; }
+.egofield-hud[data-state="kf"] .egofield-state { background: #c7ed6033; color: #c7ed60; }
+.egofield-hud[data-state="flag"] .egofield-state { background: #f2c14e33; color: #f2c14e; }
+::view-transition-group(egofield) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(egofield), ::view-transition-new(egofield) { height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  .egofield-live { animation: egofield-pulse 1.5s ease-out infinite; }
+}
+@keyframes egofield-pulse { 0% { box-shadow: 0 0 0 0 #c7ed6066; } 100% { box-shadow: 0 0 0 9px #c7ed6000; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@container (max-width: 640px) { .egofield-hud .egofield-ticks { display: none; } }
+@container (max-width: 470px) { .egofield-hud b { display: none; } }
+.scene .egofield-hud { top: clamp(28px, 4vw, 76px); right: clamp(28px, 4vw, 76px); }
+@container (max-width: 520px) { .cover .egofield-hud { display: none; } }

@@ -23,7 +23,7 @@ def fixture_request(self, path, method="GET", data=None):
 
 if __name__ == "__main__":
     CvatClient.request = fixture_request
-    folder = ROOT / "results" / "egoprop-ui-fixture" / uuid.uuid4().hex[:8]
+    folder = ROOT / "test-data" / "egoprop-ui-fixture" / uuid.uuid4().hex[:8]
     folder.mkdir(parents=True, exist_ok=True)
     _, service, _ = setup_scene.__wrapped__(folder)()
     (folder / "configs").mkdir()

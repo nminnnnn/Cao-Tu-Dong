@@ -1,2 +1,0 @@
-record_id,record_status,measurement_status,participant_id,task_id,scene_id,object_id,frame_start,frame_end,keyframe_count,start_timestamp,end_timestamp,duration_s,drawn_frames,edited_frames,evidence_path,label_class,notes
-m-1,measured,measured,p-1,T06,scene-0655,object-1,0,40,11,20,10,,41,7,evidence/p-1/t06.json,measured,

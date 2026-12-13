@@ -4,6 +4,8 @@
 
 Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
 
+Muốn thử dataset của bạn? Xem lệnh chạy chế độ nhiều tài khoản, cách tạo clip mẫu 41 frame và hướng dẫn tải ZIP lên EgoProp trong [hướng dẫn import và triển khai](docs/EGOPROP_DEPLOY_CHECKLIST.md#chạy-thử-trên-máy-có-cvat).
+
 ## Hướng dẫn sử dụng website và extension
 
 ### 1. Khởi động EgoProp

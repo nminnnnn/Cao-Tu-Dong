@@ -30,6 +30,7 @@ async function initialize() {
     if (params.has("job")) url.pathname += "/jobs/" + params.get("job");
     if (params.has("frame")) url.searchParams.set("frame", params.get("frame"));
     address.value = url.href;
+    if (params.get('choose') === '1') form.requestSubmit();
   }
 }
 
@@ -89,7 +90,8 @@ form.addEventListener("submit", async event => {
       target = EgoPropLink.parseJob(url.href, status.cvat_origin);
     }
     await request("/api/job", target);
-    location.assign(EgoPropLink.localLink(location.origin, target));
+    const query = new URLSearchParams(Object.entries(target));
+    location.assign('/open?' + query);
   } catch (problem) {
     error.textContent = problem instanceof TypeError ? "Kiểm tra địa chỉ và kết nối đến dịch vụ EgoProp." : problem.message;
   } finally {

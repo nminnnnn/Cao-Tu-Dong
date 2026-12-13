@@ -1,7 +1,0 @@
-clip_id,method,gap_s,frame_id,object_id,motion,center_error_m,yaw_error_deg,iou_3d,ok_strict,ok_loose,fix_ok_strict,fix_ok_loose
-clip,C,2.0,f1,car,stationary,0.6000000000000001,0.0,0.5384615384615383,False,False,,
-clip,C,2.0,f2,car,stationary,0.0,0.0,1.0,True,True,,
-clip,C,2.0,f3,car,stationary,0.20000000000000018,0.0,0.9047619047619045,True,True,,
-clip,C,2.0,f5,car,stationary,0.2,0.0,0.8181818181818182,True,True,,
-clip,C,2.0,f6,car,stationary,0.44721359549995804,0.0,0.6129032258064517,False,True,,
-clip,C,2.0,f7,car,stationary,1.0770329614269007,0.0,0.4285714285714287,False,False,,

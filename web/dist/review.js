@@ -16,7 +16,7 @@ const params = new URLSearchParams(location.search);
 const rememberedFields = ['job-url', 'track'];
 let savedTrack = '';
 function settingsCookieName() {
-  return 'egoprop_paths_' + encodeURIComponent(status.cvat_origin);
+  return 'egoprop_paths_' + encodeURIComponent(status.cvat_origin + (status.account_scope || ''));
 }
 function rememberSettings() {
   if (!status) return;
@@ -90,7 +90,8 @@ function updateButtons() {
   $('#confirm-apply').disabled = busy;
   if (loadingFrame) { $('#open-cvat').disabled=true; $('#apply').disabled=true; }
   $('#apply').title = !session?.saved_review ? 'Lưu toàn bộ kết quả xét duyệt trước khi ghi' : !status?.allow_write ? 'Cần bật quyền ghi trên dịch vụ local' : boxDirty ? 'Lưu bản chỉnh trước khi áp dụng' : !session?.revision ? 'Sinh đề xuất hoặc lưu chỉnh sửa trước' : 'Xem lại phạm vi ghi';
-  for (const button of document.querySelectorAll('#scene-form button,#verify-form button')) button.disabled = busy || running || boxDirty;
+  for (const button of document.querySelectorAll('#switch-job button,#scene-form button,#verify-form button')) button.disabled = busy || running || boxDirty;
+  $('#import-form button').disabled = !status?.imports || !job || busy || running || boxDirty;
   const editing = !session?.pending_write && !loadingFrame && !!frame?.editable_points && !busy && !running;
   $('#input-edit').disabled = $('#edit-step').disabled;
   $('#corner-edit').disabled = !editing;
@@ -242,10 +243,11 @@ async function showFrame(nextIndex) {
 }
 let datasets = new Map();
 function taskDatasetKey() {
-  return JSON.stringify(['egoprop.dataset', status.cvat_origin, status.scene_root, job.task]);
+  return JSON.stringify(['egoprop.dataset', status.cvat_origin, status.account_scope || status.scene_root, job.task]);
 }
 function sessionDatasetId(prior) {
   for (const [id, data] of datasets) {
+    if (data.dataset_id && prior.manifest === 'imports/' + data.dataset_id + '/manifest.json') return id;
     if (data.manifest === prior.manifest && data.mapping === prior.mapping_path &&
         data.data_root === prior.data_root) return id;
   }
@@ -256,8 +258,12 @@ function loadDatasets() {
   const select = $('#dataset');
   select.replaceChildren(new Option('Chọn bộ dữ liệu', ''));
   for (const name of datasets.keys()) select.add(new Option(name, name));
+  for (const [id, item] of Object.entries(status.imports || {})) {
+    datasets.set(id, {dataset_id: id});
+    select.add(new Option(item.name + ' · ' + item.frames + ' scan', id));
+  }
   for (const prior of status.sessions) {
-    if (Number(prior.task) !== Number(job.task) || sessionDatasetId(prior)) continue;
+    if (Number(prior.job) !== Number(job.job) || Number(prior.task) !== Number(job.task) || sessionDatasetId(prior)) continue;
     const id = 'session/' + prior.id;
     datasets.set(id, {manifest: prior.manifest, mapping: prior.mapping_path, data_root: prior.data_root});
     select.add(new Option(prior.name + ' · ' + prior.mapping_path, id));
@@ -265,9 +271,91 @@ function loadDatasets() {
   select.value = localStorage.getItem(taskDatasetKey()) || '';
   if (!datasets.size) select.options[0].text = 'Chưa cấu hình bộ dữ liệu';
 }
+const importHelp = {
+  csv: 'Đặt poses.csv ở gốc ZIP. Đường dẫn trong mỗi dòng phải trỏ đến scan binary PCD.',
+  openscene: 'Đặt openscene.json ở gốc ZIP. Mỗi bản ghi cần token, timestamp, lidar_path, points_frame và ma trận ego2global hoặc lidar2global tương ứng.',
+  nuscenes: 'Giữ đường dẫn samples/LIDAR_TOP và thư mục v1.0-mini với sample.json, sample_data.json, sensor.json, ego_pose.json, calibrated_sensor.json.'
+};
+function showImportHelp() {
+  $('#import-help').textContent = importHelp[$('#import-mode').value];
+}
+showImportHelp();
+$('#import-mode').addEventListener('change', showImportHelp);
+$('#import-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!status?.imports) return;
+  action(async () => {
+    const result = $('#import-result');
+    result.textContent = '';
+    const file = $('#import-file').files[0];
+    if (!job || !file) throw new Error('Chọn job và tệp ZIP trước khi tải lên.');
+    const query = new URLSearchParams({job: job.job, task: job.task, mode: $('#import-mode').value, name: file.name});
+    result.textContent = 'Đang tải và kiểm tra scan, pose và frame CVAT…';
+    try {
+      const response = await fetch('/api/import-dataset?' + query, {
+        method: 'POST', headers: {'Content-Type': 'application/zip', 'X-EgoProp-CSRF': csrf}, body: file
+      });
+      if (response.status === 401) location.replace('/login' + location.search);
+      const item = await response.json();
+      if (!response.ok) throw new Error(item.error || 'Không nhập được dataset');
+      status.imports ||= {};
+      status.imports[item.id] = item;
+      loadDatasets();
+      $('#dataset').value = item.id;
+      $('#import-file').value = '';
+      const preview = item.preview.map(row => row.cvat_frame + ' → ' + row.file).join(' · ');
+      result.textContent = 'Đã ghép ' + item.matched + ' frame. ' + preview + '. Chọn track rồi mở dataset trên BEV.';
+    } catch (error) {
+      result.textContent = error.message;
+      throw error;
+    }
+  });
+});
+function switchTarget() {
+  const url = new URL($('#target-url').value);
+  if (url.username || url.password || !['http:', 'https:'].includes(url.protocol)) throw new Error('Nhập link HTTP(S) CVAT hợp lệ.');
+  if (url.origin !== status.cvat_origin &&
+      (!status.can_switch_local || !['localhost','127.0.0.1','[::1]'].includes(url.hostname))) {
+    throw new Error('Chọn job trên máy chủ hiện tại hoặc một máy chủ CVAT loopback trong chế độ local.');
+  }
+  return url;
+}
+$('#target-url').addEventListener('input', () => {
+  let server = '';
+  try { server = switchTarget().origin; } catch { /* URL may be incomplete. */ }
+  const changed = server && server !== status.cvat_origin;
+  $('#switch-account').hidden = !changed;
+  $('#switch-password').value = '';
+  $('#target-server').textContent = changed ? 'Đăng nhập vào ' + server : '';
+  $('#switch-user').required = $('#switch-password').required = Boolean(changed);
+});
+$('#switch-job').addEventListener('submit', event => {
+  event.preventDefault();
+  action(async () => {
+    const url = switchTarget();
+    let next = '/task.html';
+    let destination = {};
+    const task = url.pathname.match(/^\/tasks\/(\d+)\/?$/);
+    if (task) {
+      destination = {task:task[1]};
+      next += '?' + new URLSearchParams({origin:url.origin, task:task[1], choose:'1'});
+    } else if (url.pathname !== '/') {
+      const parsed = EgoPropLink.parseJob(url.href, url.origin);
+      destination = {task:parsed.task, job:parsed.job};
+      if (url.origin === status.cvat_origin) await api('/api/job', parsed);
+      next = '/open?' + new URLSearchParams(parsed);
+    }
+    if (url.origin !== status.cvat_origin) {
+      await api('/api/connect', {...destination, origin:url.origin, username:$('#switch-user').value, password:$('#switch-password').value});
+      $('#switch-password').value = '';
+    }
+    location.assign(next);
+  });
+});
 async function loadJob() {
   const parsed = EgoPropLink.parseJob($('#job-url').value, status.cvat_origin);
   job = await api('/api/job', parsed);
+  $('#target-url').value = $('#job-url').value;
   loadDatasets();
   stopPlay(); clearTimeout(poll); session = null; frame = null; ++frameRequest;
   $('#empty-view').hidden = false; draw();
@@ -603,6 +691,12 @@ async function init() {
       $('#step-hint').textContent = message;
       $('#review-status').textContent = message;
       return;
+    }
+    if (!status.imports) {
+      $('#import-file').disabled = true;
+      $('#import-mode').disabled = true;
+      $('#import-result').textContent = 'Dịch vụ EgoProp tại ' + location.origin +
+        ' chưa hỗ trợ tải ZIP. Mở workspace trên dịch vụ đã cập nhật hoặc khởi động lại backend rồi tải lại trang.';
     }
     restoreSettings();
     const rememberedJobUrl = $('#job-url').value;

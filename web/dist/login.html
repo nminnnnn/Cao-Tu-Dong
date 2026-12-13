@@ -6,32 +6,33 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2711%27 fill=%27%239fd8b5%27/%3E%3C/svg%3E">
   <title>Đăng nhập CVAT · EgoProp</title>
+  <link rel="preload" as="image" href="/traffic-road.webp">
   <link rel="stylesheet" href="/login.css">
+  <link rel="stylesheet" href="/egofield.css">
+  <script defer src="/egofield.js"></script>
   <script defer src="/login.js"></script>
 </head>
 <body>
   <main class="login">
     <aside class="scene" aria-label="EgoProp">
-      <svg class="traffic" aria-hidden="true" viewBox="165 55 345 295" preserveAspectRatio="xMidYMid slice">
-        <image href="/traffic-overhead.webp" width="650" height="432"/>
-        <path class="scan" d="M0 0 H650"/>
-        <g class="tracks">
-          <rect x="281" y="112" width="24" height="16" rx="2" pathLength="1"/>
-          <rect x="422" y="211" width="23" height="16" rx="2" pathLength="1"/>
-          <rect x="393" y="221" width="22" height="15" rx="2" pathLength="1"/>
-          <rect x="446" y="266" width="23" height="16" rx="2" pathLength="1"/>
-        </g>
-      </svg>
+      <div class="egofield" data-egofield data-focus="0.5 0.44" aria-hidden="true"></div>
       <a href="/" class="brand"><i aria-hidden="true"></i>EgoProp</a>
       <div class="caption">
-        <p>Minh họa tracking</p>
-        <h2>Không gian <em>gán nhãn.</em></h2>
+        <p>Ego-pose · 41 frame · 2 Hz</p>
+        <h2>Không gian gán nhãn.</h2>
+        <ul class="legend" aria-label="Chú thích box">
+          <li><i class="kf"></i>Keyframe vẽ tay</li>
+          <li><i class="prop"></i>Box đề xuất</li>
+          <li><i class="flag"></i>Cần review</li>
+        </ul>
       </div>
     </aside>
     <section class="form-panel" aria-labelledby="title">
+      <div class="form-top"><a href="/" class="back"><span aria-hidden="true">←</span> Trang chủ</a><span class="local"><i aria-hidden="true"></i>Dịch vụ local</span></div>
       <div class="form-content">
+        <p class="kicker">Workspace</p>
         <h1 id="title">Đăng nhập CVAT</h1>
-        <p class="intro">Sử dụng tài khoản CVAT để mở workspace.</p>
+        <p class="intro">Dùng tài khoản CVAT của đội để mở job và duyệt đề xuất.</p>
         <form method="post" id="login">
           <label for="username">Tên đăng nhập</label>
           <div class="field"><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
@@ -48,6 +49,7 @@
           <p role="alert" id="error"></p>
           <button id="submit" type="submit"><span id="submit-label">Đăng nhập</span><span class="indicator" aria-hidden="true"></span></button>
         </form>
+        <p class="fine">Mật khẩu được gửi tới máy chủ CVAT qua dịch vụ EgoProp chạy trên máy bạn. Phiên đăng nhập được giữ trong cookie HttpOnly trong một ngày.</p>
       </div>
     </section>
   </main>

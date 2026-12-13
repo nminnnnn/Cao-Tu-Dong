@@ -1,9 +1,0 @@
-category,gap_s,method,level,threshold,n_boxes,n_missing_gt,n_pass,pass_rate,mean_center_error_m
-all,2.0,C,green,strict,5,0,2,0.4,0.5048493113853718
-all,2.0,C,green,loose,5,0,3,0.6,0.5048493113853718
-all,2.0,C,red,strict,1,0,1,1.0,0.0
-all,2.0,C,red,loose,1,0,1,1.0,0.0
-vehicle,2.0,C,green,strict,5,0,2,0.4,0.5048493113853718
-vehicle,2.0,C,green,loose,5,0,3,0.6,0.5048493113853718
-vehicle,2.0,C,red,strict,1,0,1,1.0,0.0
-vehicle,2.0,C,red,loose,1,0,1,1.0,0.0

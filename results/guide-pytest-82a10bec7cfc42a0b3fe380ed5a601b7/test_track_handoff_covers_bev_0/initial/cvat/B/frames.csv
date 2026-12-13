@@ -1,6 +1,0 @@
-cvat_frame,sample,file,sample_token,timestamp_us,object_id,source
-0,0,pointcloud/000000.pcd,f0,0,car,manual
-1,1,pointcloud/000001.pcd,f1,500000,car,ego_pose
-2,2,pointcloud/000002.pcd,f2,1000000,car,manual
-3,3,pointcloud/000003.pcd,f3,1500000,car,ego_pose
-4,4,pointcloud/000004.pcd,f4,2000000,car,manual
