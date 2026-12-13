@@ -1,0 +1,92 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Kiểm tra trước deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  deploy:
+    name: Deploy lên VPS
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_REPO_DIR: /home/ubuntu/egoprop
+    steps:
+      - name: Chuẩn bị khóa SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy và kiểm tra health
+        env:
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            TARGET_SHA="$TARGET_SHA" DEPLOY_REPO_DIR="$DEPLOY_REPO_DIR" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_REPO_DIR"
+
+          if ! git diff --quiet || ! git diff --cached --quiet; then
+            echo "Repo trên server có thay đổi chưa commit. Dừng deploy." >&2
+            git status --short >&2
+            exit 1
+          fi
+
+          git fetch origin main
+          PREV_SHA=$(git rev-parse HEAD)
+          echo "Commit trước: $PREV_SHA"
+          git checkout --detach "$TARGET_SHA"
+
+          if ! git diff --quiet "$PREV_SHA" "$TARGET_SHA" -- requirements.txt; then
+            .venv/bin/python -m pip install -r requirements.txt
+          fi
+
+          sudo systemctl restart egoprop.service
+          sleep 5
+          systemctl is-active --quiet egoprop.service
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://egoprop.online/healthz || true)
+          if [ "$code" != "200" ]; then
+            echo "Health check lỗi ($code). Rollback về $PREV_SHA." >&2
+            git checkout --detach "$PREV_SHA"
+            sudo systemctl restart egoprop.service
+            exit 1
+          fi
+          echo "Deploy OK: $TARGET_SHA"
+          REMOTE
+
+      - name: Dọn khóa SSH
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

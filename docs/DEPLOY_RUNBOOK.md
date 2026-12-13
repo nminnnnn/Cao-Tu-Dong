@@ -248,3 +248,29 @@ Dữ liệu trong `/srv/egoprop/state` không thay đổi khi rollback code.
 - Chưa nghiệm thu HTTPS từ Internet với tài khoản người test bên ngoài (xem `docs/EGOPROP_DEPLOY_CHECKLIST.md` mục 6).
 - Tài khoản demo CVAT (`teamlead`, `reviewer1`–`3`, `annotator1`–`5`) dùng chung mật khẩu. Nên đổi hoặc tắt sau khi demo.
 - Cần quyết định xử lý các thay đổi chưa commit trên server (mục 9).
+
+## 13. CI/CD (GitHub Actions)
+
+File workflow:
+- `.github/workflows/ci.yml`: chạy `pytest -q` trên mọi nhánh (trừ push trực tiếp vào `main`) và trên mọi pull request.
+- `.github/workflows/cd.yml`: chạy khi có push vào `main` (tức khi merge PR vào `main`). Gồm job `test` rồi job `deploy`. Job `deploy` dùng GitHub environment `production`.
+
+Secret cần khai báo trong repo hoặc environment `production`:
+- `DEPLOY_HOST`: IP hoặc tên máy chủ.
+- `DEPLOY_USER`: user SSH (hiện là `ubuntu`).
+- `DEPLOY_SSH_KEY`: nội dung khóa SSH riêng tư dùng để deploy. Không ghi khóa vào repo.
+
+Luồng deploy trên máy chủ:
+1. Dừng nếu repo `/home/ubuntu/egoprop` có thay đổi chưa commit (xem mục 9).
+2. `git fetch origin main`, checkout đúng commit `github.sha` ở chế độ detach.
+3. Cài lại `requirements.txt` chỉ khi file này thay đổi so với commit trước.
+4. `sudo systemctl restart egoprop.service`, kiểm tra `is-active`.
+5. Gọi `https://egoprop.online/healthz`. Nếu không trả 200, tự rollback về commit trước và restart service, sau đó job báo lỗi.
+
+Lưu ý vận hành:
+- Job deploy chạy trên GitHub-hosted runner và SSH vào VPS. Đây là cấu hình tạm. Khi repo chuyển sang tài khoản có runner riêng, nên đưa runner lên VPS (self-hosted) và bỏ bước SSH.
+- Repo trên server hiện đang có thay đổi chưa commit, nên job deploy sẽ dừng ngay ở bước kiểm tra cho đến khi xử lý xong mục 9.
+- Lệnh `sudo systemctl restart` cần user `ubuntu` có quyền sudo không hỏi mật khẩu cho đúng unit này. Kiểm tra trước khi bật CD.
+- Environment `production` nên bật "Required reviewers" nếu muốn duyệt thủ công trước khi deploy.
+- Test chạy trên CI cần dependency từ `requirements.txt`. Một số test có thể phụ thuộc dữ liệu cục bộ trong `data/` hoặc `results/` (đang được gitignore); cần kiểm tra khi CI lần đầu chạy.
+- Chưa chạy được pytest local trong phiên này (venv `.venv` không có pip/pytest), nên workflow CI chưa được kiểm chứng trên máy.
