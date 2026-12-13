@@ -1,0 +1,9 @@
+{
+  "test_id": "T16-ego-stationary-manual",
+  "participant": "p-02",
+  "start": "2026-12-13T19:59:58+07:00",
+  "end": "2026-12-13T20:16:02+07:00",
+  "duration_s": 964.4,
+  "keyframe_lap_s": null,
+  "timing": "script stopwatch"
+}
