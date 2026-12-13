@@ -20,3 +20,10 @@ evidence/
 /bev/test-t15-v2/ego-stationary/bev.html
 
 /imports/
+
+# Local LiDAR datasets and model weights
+/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.zip
+*.pcd
+*.pth
+*.ckpt
+/web/dist/examples/synthetic/*.zip
