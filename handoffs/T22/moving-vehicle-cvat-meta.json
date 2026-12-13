@@ -1,0 +1,6 @@
+{
+  "version": "2.81.0",
+  "sha256": "7ae8f6a6c957cc69cc86b9701835706588c80ff85a02898f613547953eb1641a",
+  "implementation": "CVAT backend simple_3d_interpolation, offline",
+  "source": "https://github.com/cvat-ai/cvat/blob/v2.81.0/cvat/apps/dataset_manager/annotation.py"
+}
