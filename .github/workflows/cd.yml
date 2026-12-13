@@ -73,11 +73,15 @@ jobs:
           set -euo pipefail
           cd "$DEPLOY_REPO_DIR"
 
-          if ! git diff --quiet || ! git diff --cached --quiet; then
-            echo "Uncommitted changes on server; aborting deploy." >&2
-            git status --short >&2
-            exit 1
-          fi
+          BACKUP_DIR="/home/ubuntu/backup/deploy-$(date +%F-%H%M%S)"
+          mkdir -p "$BACKUP_DIR"
+          git status --short > "$BACKUP_DIR/status.txt"
+          git diff > "$BACKUP_DIR/tracked.patch"
+          git ls-files --others --exclude-standard -z | tar --null -czf "$BACKUP_DIR/untracked.tar.gz" -T - 2>/dev/null || true
+          echo "Server state backed up to $BACKUP_DIR"
+
+          git reset --hard HEAD
+          git clean -fd
 
           git fetch origin main
           PREV_SHA=$(git rev-parse HEAD)
