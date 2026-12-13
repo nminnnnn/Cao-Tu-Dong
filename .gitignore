@@ -27,3 +27,9 @@ evidence/
 *.pth
 *.ckpt
 /web/dist/examples/synthetic/*.zip
+
+/datademo/
+
+/datademo-cvat/
+/docs/EGOPROP_DEMO_DAY.md
+/ket-qua-so-sanh.zip
