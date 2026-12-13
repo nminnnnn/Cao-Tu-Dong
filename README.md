@@ -4,7 +4,7 @@
 
 Dự án N1-02B xây dựng một MVP giúp giảm thao tác lặp lại khi gán nhãn cuboid 3D cho dữ liệu autonomous driving. Từ một cuboid đã được xác nhận ở keyframe, hệ thống dùng ego-pose để dự đoán cuboid ở các frame tiếp theo, nội suy chuyển động của object giữa các keyframe, rồi đưa các frame bất thường cho annotator review.
 
-Để thử EgoProp, mở job CVAT của một scene đã chuẩn bị. Trong Cài đặt, chọn track và bộ dữ liệu tương ứng từ [danh mục scene](configs/datasets.json), rồi mở trên BEV.
+Để thử EgoProp, mở job CVAT của một scene đã chuẩn bị. Trong Cài đặt, chọn track và bộ dữ liệu tương ứng từ [danh mục scene](configs/datasets.json), rồi mở trên BEV. Với dữ liệu riêng, vào **Cài đặt → Chọn tệp từ máy**, chọn nguồn pose và tải ZIP của một scene (tối đa 512 MiB). Dùng cùng các scan đã nhập vào job CVAT. Sau khi hệ thống ghép frame thành công, chọn track và bấm **Mở dataset trên BEV**.
 
 ## Hướng dẫn sử dụng website và extension
 

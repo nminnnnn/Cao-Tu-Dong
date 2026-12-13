@@ -28,6 +28,7 @@ class ReviewService:
                  allow_write: bool = False) -> None:
         self.client, self.scene_root, self.state_dir = client, scene_root.resolve(), state_dir
         self.allow_write = allow_write
+        self.import_root = self.scene_root
         state_dir.mkdir(parents=True, exist_ok=True)
         self.lock = RLock()
         self.sessions: dict[str, dict] = {}
@@ -37,6 +38,9 @@ class ReviewService:
             session = json.loads(path.read_text(encoding="utf-8"))
             if session["origin"] == self.client.origin:
                 self.sessions[session["id"]] = session
+
+    def dataset_root(self, manifest):
+        return self.import_root if manifest.startswith("imports/") else self.scene_root
 
     def save(self, session: dict) -> None:
         path = self.state_dir / f"{session['id']}.json"
@@ -95,7 +99,7 @@ class ReviewService:
             raise ValueError("Chọn một track cuboid đang tồn tại")
         job = self.client.request(f"/api/jobs/{job_id}")
         meta = self.client.request(f"/api/tasks/{task}/data/meta")
-        scene = Scene.load(self.scene_root, data["manifest"], data["mapping"], data["data_root"], job, meta)
+        scene = Scene.load(self.dataset_root(data["manifest"]), data["manifest"], data["mapping"], data["data_root"], job, meta)
         snapshot = find_track(self.client.annotations(job_id), track_id)
         if any(s.get("outside") for s in snapshot["shapes"]):
             raise ValueError("MVP chỉ hỗ trợ track liên tục; hãy chọn một track không có shape outside")
@@ -140,7 +144,7 @@ class ReviewService:
         if session["id"] not in self.scenes:
             job = self.client.request(f"/api/jobs/{session['job']}")
             meta = self.client.request(f"/api/tasks/{session['task']}/data/meta")
-            scene = Scene.load(self.scene_root, session["manifest"], session["mapping_path"], session["data_root"], job, meta)
+            scene = Scene.load(self.dataset_root(session["manifest"]), session["manifest"], session["mapping_path"], session["data_root"], job, meta)
             if scene.mapping != session["mapping"] or scene.fingerprint() != session["scene_fingerprint"]:
                 raise ValueError("Mapping không còn khớp phiên đã lưu; hãy liên kết scene lại")
             self.scenes[session["id"]] = scene
@@ -151,7 +155,7 @@ class ReviewService:
         if job["task_id"] != int(session["task"]):
             raise ValueError("Job không còn thuộc task đã liên kết")
         meta = self.client.request(f"/api/tasks/{session['task']}/data/meta")
-        scene = Scene.load(self.scene_root, session["manifest"], session["mapping_path"], session["data_root"], job, meta)
+        scene = Scene.load(self.dataset_root(session["manifest"]), session["manifest"], session["mapping_path"], session["data_root"], job, meta)
         if scene.fingerprint() != session["scene_fingerprint"]:
             raise ValueError("Scene/PCD/pose đã thay đổi; liên kết scene mới trước khi sinh hoặc ghi")
         self.scenes[session["id"]] = scene

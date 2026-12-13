@@ -50,7 +50,7 @@ form.addEventListener("submit", async event => {
     }
     const connectedStatus = await readStatus();
     if (!connectedStatus.authenticated) {
-      throw new Error("CVAT đã xác thực nhưng trình duyệt chưa giữ được phiên EgoProp. Kiểm tra cookie của trang và dùng cùng địa chỉ localhost hoặc 127.0.0.1.");
+      throw new Error("CVAT đã xác thực nhưng trình duyệt chưa giữ được phiên EgoProp. Kiểm tra cookie và dùng cùng địa chỉ EgoProp trong suốt phiên đăng nhập.");
     }
     password.value = "";
     form.removeAttribute("aria-busy");

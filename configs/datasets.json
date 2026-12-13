@@ -18,5 +18,15 @@
     "manifest": "results/openscene/near-stationary-vehicle/manifest.json",
     "mapping": "results/openscene-pchip-template/near-stationary-vehicle/cvat/C/frames.csv",
     "data_root": "data/openscene"
+  },
+  "nuscenes-mini-scene-0655": {
+    "manifest": "results/t01-scene-0655/manifest.json",
+    "mapping": "results/binhan-track41-final/cvat/C/frames.csv",
+    "data_root": "data/nuscenes"
+  },
+  "nuscenes-mini-scene-0655-f0-f10": {
+    "manifest": "results/nuscenes-mini-scene-0655-f0-f10/manifest.json",
+    "mapping": "results/nuscenes-mini-scene-0655-f0-f10/frames.csv",
+    "data_root": "data/nuscenes"
   }
 }

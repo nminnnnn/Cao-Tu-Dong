@@ -123,7 +123,12 @@ def test_shared_catalog_generate_apply_isolated(setup_scene, monkeypatch):
         return headers
     try:
         a, b = login("a"), login("b")
-        assert call("/api/import-dataset", b"unused", a)[0] == 410
+        code, item, _ = call("/api/import-dataset?task=7&job=63&mode=csv", archive(svc), a)
+        assert code == 200 and item["matched"] == 41
+        payload = dict(task=7, job=63, track=19, dataset_id=item["id"])
+        assert call("/api/link", payload, a)[0] == 200
+        assert not call("/api/status", auth=b)[1]["imports"]
+        assert call("/api/link", payload, b)[0] == 400
         assert call("/api/status", auth=b)[1]["datasets"] == catalog
         assert call("/api/link", scene, a)[0] == 400
         data = dict(task=7, job=63, track=19, dataset_name="demo")
