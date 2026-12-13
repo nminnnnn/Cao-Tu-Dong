@@ -55,3 +55,9 @@
 @media (max-width:850px) {
   .workspace.driver-active:not(:has(.inspector .driver-active-element)) .inspector { visibility:hidden; }
 }
+
+.driver-popover.egoprop-tour .guide-finish {
+  position:fixed; left:max(12px, env(safe-area-inset-left)); top:max(12px, env(safe-area-inset-top));
+  padding:8px 14px; min-height:40px; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--ink); font:inherit; cursor:pointer;
+}

@@ -13,18 +13,21 @@ function createWorkspaceGuide({hasScene, blocked, pause, shortcuts}) {
   let steps = [];
   let completed = false;
 
+  const settingsStep = ['#settings-button', 'Cài đặt job và dữ liệu', 'Mở bánh răng → Hướng dẫn cài đặt để xem cách chọn job, tải ZIP, ghép scan và chọn track. Trong Hiển thị và thao tác, bạn có thể đổi lớp LiDAR, Box hoặc bật Follow.', 'bottom'];
   const overview = [
     ['.step-scroll', 'Quy trình 1–4', 'Chỉnh box nếu cần, sinh các box trung gian, xét duyệt rồi áp dụng vào CVAT. Bạn có thể quay lại bước chỉnh sửa bất cứ lúc nào.', 'bottom'],
+    settingsStep,
     ['#corner-edit', 'Chỉnh sửa box', 'Bật chế độ chỉnh sửa để kéo box trên BEV hoặc nhập tọa độ, góc quay và kích thước. Bản chỉnh được lưu trong phiên.', 'bottom'],
     ['#bev', 'Quan sát LiDAR từ trên cao', 'Dùng con lăn để zoom và kéo nền để di chuyển camera. Nhấn F khi có box để căn khung nhìn vào đối tượng.', 'right'],
-    ['#generate', 'Sinh box giữa các keyframe', 'Bước 2 dùng các keyframe đã chọn để sinh box. Khi quá trình hoàn tất, workspace chuyển sang xét duyệt.', 'bottom'],
+    ['.timeline-panel', 'Dùng box thủ công làm keyframe', 'Chọn ô M của frame muốn dùng, chờ BEV tải xong rồi nhấn K. Khi ô đổi thành K, box đã được chọn làm mốc. Nhấn K lần nữa để bỏ chọn. Bạn cũng có thể tích frame trong tab Track.', 'top'],
+    ['#generate', 'Sinh box giữa các keyframe', 'Chọn ít nhất hai mốc K của cùng một xe rồi bấm bước 2. Ví dụ muốn sinh đến frame 40, hãy kiểm tra ô 40 có chữ K. Nếu chỉ chọn đến 15, quá trình sinh dừng tại 15.', 'bottom'],
     ['.timeline-panel', 'Đọc thanh tin cậy', 'K màu Cyan đánh dấu keyframe được chọn. M màu Rose đánh dấu box thủ công ngoài tập keyframe đang chọn. Trỏ chuột hoặc dùng Tab trên từng ô để xem nguồn, trạng thái lưu và QC. Các ô vàng hoặc đỏ giúp bạn chọn frame cần kiểm tra trước.', 'top'],
     ['.inspector-menu', 'Xem chi tiết trong Inspector', 'Mở menu để xem thông số Box, thông tin Track hoặc dữ liệu của frame. Trong lúc xét duyệt, bạn vẫn có thể chỉnh trực tiếp box đang xem.', 'left'],
-    ['.playback-controls', 'Di chuyển qua chuỗi frame', 'Dùng các nút để lùi, phát hoặc tạm dừng, tiến một frame và đến cảnh báo tiếp theo. Bạn có thể kéo thanh trượt để đến frame bất kỳ.', 'top'],
+    ['.playback-controls', 'Di chuyển qua chuỗi frame', 'Nhấn ← hoặc → để đi một frame, giữ Shift để đi năm frame. Space phát hoặc dừng. Nhấn N hoặc W tới cảnh báo tiếp theo, B quay về cảnh báo trước.', 'top'],
     ['#finish-export', 'Áp dụng vào CVAT', 'Khi làm việc thật, hãy kiểm tra job, track và phạm vi ghi trong hộp xác nhận. Sau khi ghi, EgoProp đọc lại kết quả để xác minh.', 'bottom']
   ];
   const setup = [
-    ['#settings-button', 'Chọn dữ liệu trong Cài đặt', 'Chọn track cuboid và bộ dữ liệu tương ứng với job CVAT rồi lưu cài đặt để tải point cloud.', 'bottom'],
+    settingsStep,
     ['#empty-view', 'Mở khung nhìn BEV', 'Sau khi dữ liệu được tải, box và các điểm LiDAR sẽ xuất hiện tại đây. Bạn có thể mở lại hướng dẫn để xem cách sử dụng Timeline.', 'top'],
     overview[0]
   ];
@@ -45,6 +48,7 @@ function createWorkspaceGuide({hasScene, blocked, pause, shortcuts}) {
     intro.textContent = done ? 'Bạn có thể mở lại hướng dẫn từ nút ? bất cứ lúc nào.' :
       hasScene() ? 'Khám phá cách chỉnh box, đọc Timeline và áp dụng kết quả vào CVAT ngay trên giao diện đang mở.' :
       'Tìm hiểu cách chọn track và bộ dữ liệu để mở khung nhìn LiDAR cho job của bạn.';
+    if (!done) intro.textContent += ' Khi xem hướng dẫn, bấm vùng bên ngoài thẻ để sang bước tiếp theo.';
     const available = typeof window.driver?.js?.driver === 'function';
     if (!done && !available) intro.textContent = 'Chưa tải được hướng dẫn tương tác. Bạn có thể xem phím tắt hoặc đóng cửa sổ này để tiếp tục.';
     start.disabled = !done && !available;
@@ -144,8 +148,15 @@ function createWorkspaceGuide({hasScene, blocked, pause, shortcuts}) {
       duration:180, scrollIntoView:false, skipMissingElement:true, smoothScroll:false, stagePadding:4, stageRadius:8, overlayOpacity:.58,
       allowKeyboardControl:false, disableActiveInteraction:true, showProgress:true,
       progressText:'{{current}} / {{total}}', nextBtnText:'Tiếp theo', prevBtnText:'Trước', doneBtnText:'Hoàn tất',
+      overlayClickBehavior:() => move(1),
       onNextClick:() => move(1), onPrevClick:() => move(-1), onDestroyed:endTour,
       onPopoverRender(popover) {
+        const finish = document.createElement('button');
+        finish.type = 'button';
+        finish.className = 'guide-finish';
+        finish.textContent = 'Kết thúc hướng dẫn';
+        finish.onclick = () => tour.destroy();
+        popover.wrapper.append(finish);
         popover.closeButton.setAttribute('aria-label','Thoát hướng dẫn');
         popover.wrapper.setAttribute('role','dialog');
         popover.wrapper.setAttribute('aria-modal','true');
