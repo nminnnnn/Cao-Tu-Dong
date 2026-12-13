@@ -1,4 +1,7 @@
 # Kết quả so sánh cuboid 3D
+
+Báo cáo gồm hai phép thử: các bảng theo job và track CVAT bên dưới, cùng [bảng nội suy trên keyframe tham chiếu](#so-sánh-nội-suy-trên-keyframe-tham-chiếu) cho Cubic spline, Hermite, PCHIP và Akima.
+
 Clip OpenScene near-stationary-vehicle, track 85c6f7756f9b5cfb. Sáu phương pháp dùng cùng bảy cuboid tại frame 0, 5, 10, 15, 20, 25, 40. Nhãn tham chiếu là cuboid OpenScene. Bảng chấm 34 frame còn lại; ngưỡng strict cho xe là sai tâm ≤ 0,30 m, sai yaw ≤ 5° và IoU 3D ≥ 0,70 đồng thời. Sai số và IoU là trung bình trên các frame dự đoán. Cả sáu phương pháp đều có đủ box.
  
 | Phương pháp | Strict | Sai tâm (m) | Sai yaw (°) | IoU 3D |
@@ -111,3 +114,28 @@ Người dùng ghi nhận **khoảng 1 phút 15 giây (75 giây)** cho lượt t
 [Bảng tổng hợp](results/benchmark-ego-stationary-4manual-job74-track54/comparison.csv) · [Điểm từng frame](results/benchmark-ego-stationary-4manual-job74-track54/per-frame.csv)
 
 Đoạn giữa hai keyframe 15 và 40 có đủ 24 box do EgoProp sinh (frame 16–39), trong đó 24/24 đạt strict.
+
+## So sánh nội suy trên keyframe tham chiếu
+
+Mỗi clip OpenScene dài 41 frame. Benchmark lấy box từ nhãn tham chiếu (GT) cách đều 2, 4 hoặc 8 frame, luôn gồm frame đầu và cuối. Các phương pháp dùng chung bộ keyframe trong từng dòng. Cubic spline, Hermite, PCHIP và Akima nội suy tâm XY trong hệ global. Cả bốn dùng cùng cách nội suy Z và yaw, giữ kích thước box đầu.
+
+Mỗi ô ghi **sai tâm XY trung bình (m) / IoU 3D trung bình** trên các frame ngoài keyframe. Sai tâm càng nhỏ càng tốt, IoU càng lớn càng tốt. Bước lấy mẫu 2, 4 và 8 lần lượt để lại 20, 30 và 35 frame để chấm.
+
+| Scene | Cách mỗi (frame) | EgoProp C | Cubic spline | Hermite | PCHIP | Akima |
+|---|---:|---:|---:|---:|---:|---:|
+| moving-vehicle | 2 | 0.0620 / 0.8983 | 0.0640 / 0.8980 | 0.0632 / 0.8984 | 0.0620 / 0.8983 | 0.0642 / 0.8975 |
+| moving-vehicle | 4 | 0.2226 / 0.8556 | 0.0789 / 0.8897 | 0.0803 / 0.8882 | 0.0827 / 0.8839 | 0.0854 / 0.8824 |
+| moving-vehicle | 8 | 0.4339 / 0.7846 | 0.2085 / 0.8304 | 0.2823 / 0.8042 | 0.3068 / 0.8001 | 0.4150 / 0.7546 |
+| near-stationary-vehicle | 2 | 0.0315 / 0.8784 | 0.0225 / 0.8864 | 0.0216 / 0.8867 | 0.0216 / 0.8868 | 0.0208 / 0.8875 |
+| near-stationary-vehicle | 4 | 0.0353 / 0.8659 | 0.0360 / 0.8656 | 0.0366 / 0.8653 | 0.0353 / 0.8659 | 0.0341 / 0.8665 |
+| near-stationary-vehicle | 8 | 0.0404 / 0.8576 | 0.0411 / 0.8575 | 0.0407 / 0.8576 | 0.0384 / 0.8581 | 0.0383 / 0.8581 |
+| ego-turn | 2 | 0.0491 / 0.8998 | 0.0469 / 0.9022 | 0.0497 / 0.9000 | 0.0525 / 0.8958 | 0.0609 / 0.8937 |
+| ego-turn | 4 | 0.0799 / 0.8746 | 0.1106 / 0.8538 | 0.1347 / 0.8410 | 0.1845 / 0.8118 | 0.1305 / 0.8414 |
+| ego-turn | 8 | 0.0883 / 0.8158 | 0.3733 / 0.6598 | 0.7582 / 0.5056 | 1.0935 / 0.4471 | 1.1906 / 0.3673 |
+| ego-stationary | 2 | 0.0276 / 0.8653 | 0.0279 / 0.8661 | 0.0291 / 0.8650 | 0.0276 / 0.8653 | 0.0281 / 0.8676 |
+| ego-stationary | 4 | 0.0436 / 0.8574 | 0.0485 / 0.8549 | 0.0791 / 0.8377 | 0.0726 / 0.8473 | 0.0840 / 0.8302 |
+| ego-stationary | 8 | 0.0414 / 0.8462 | 0.4107 / 0.6678 | 0.4611 / 0.6574 | 0.5454 / 0.6795 | 0.5028 / 0.6855 |
+
+[Xem từng frame trong bản so sánh BEV](bev/so-sanh-noi-suy.html) · [Mã tạo benchmark](scripts/build_interpolation_comparison.py)
+
+Các bảng theo job CVAT ở trên dùng lịch keyframe của từng lượt vẽ. Muốn có điểm strict, sai tâm 3D và sai yaw của bốn đường nội suy bên cạnh BEVTrack hoặc MBPTrack, cần chạy chúng trên đúng track và đúng các box đầu vào của từng lượt rồi dùng cùng bộ chấm.

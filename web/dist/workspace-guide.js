@@ -13,7 +13,7 @@ function createWorkspaceGuide({hasScene, blocked, pause, shortcuts}) {
   let steps = [];
   let completed = false;
 
-  const settingsStep = ['#settings-button', 'Cài đặt job và dữ liệu', 'Mở bánh răng → Hướng dẫn cài đặt để xem cách chọn job, tải ZIP, ghép scan và chọn track. Trong Hiển thị và thao tác, bạn có thể đổi lớp LiDAR, Box hoặc bật Follow.', 'bottom'];
+  const settingsStep = ['#settings-button', 'Cài đặt job và dữ liệu', 'Mở bánh răng → Hướng dẫn cài đặt để xem cách chọn job, scene có sẵn và track tương ứng. Trong Hiển thị và thao tác, bạn có thể đổi lớp LiDAR, Box hoặc bật Follow.', 'bottom'];
   const overview = [
     ['.step-scroll', 'Quy trình 1–4', 'Chỉnh box nếu cần, sinh các box trung gian, xét duyệt rồi áp dụng vào CVAT. Bạn có thể quay lại bước chỉnh sửa bất cứ lúc nào.', 'bottom'],
     settingsStep,

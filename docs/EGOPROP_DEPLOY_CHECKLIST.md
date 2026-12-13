@@ -1,5 +1,7 @@
 ﻿# EgoProp — Checklist triển khai bản web cho người dùng tự test
 
+> **Luồng hiện tại:** mở job CVAT tương ứng → Cài đặt → chọn track và bộ dữ liệu có sẵn → Mở dataset trên BEV. Các mục tải ZIP trong tài liệu này ghi lại luồng thử nghiệm trước đây. Xem [hướng dẫn sử dụng hiện tại](../README.md#2-mở-job-và-liên-kết-dữ-liệu).
+
 **Mục tiêu nghiệm thu:** Một người dùng bên ngoài mở link HTTPS, đăng nhập bằng tài khoản trên máy chủ CVAT của nhóm, mở job 3D họ đã tự import, tải các scan cùng metadata theo một trong hai cách ở mục 3, sinh và chỉnh cuboid trên BEV, rồi nhìn thấy thay đổi sau khi tải lại đúng frame trong CVAT.
 
 **Phạm vi đã chốt:** Một máy chủ CVAT do nhóm quản lý. Người dùng tự tạo task, import dữ liệu và tạo track trong CVAT như hiện tại. EgoProp phụ trách nối dataset với job, sinh box, review và ghi lại một track sau khi xác nhận. Trình duyệt là đủ cho người test.
