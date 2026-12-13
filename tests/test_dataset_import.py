@@ -81,8 +81,11 @@ def test_bad_import_is_atomic(setup_scene):
     assert list((svc.scene_root / "imports").iterdir()) == []
 
 
-def test_shared_http_upload_generate_apply_isolated(setup_scene, monkeypatch):
-    cvat, svc, _ = setup_scene()
+def test_shared_catalog_generate_apply_isolated(setup_scene, monkeypatch):
+    cvat, svc, scene = setup_scene()
+    catalog = {"demo": {k: scene[k] for k in ("manifest", "mapping", "data_root")}}
+    (svc.scene_root / "configs").mkdir()
+    (svc.scene_root / "configs/datasets.json").write_text(json.dumps(catalog))
     def request(client, path, method="GET", data=None):
         if path == "/api/auth/login":
             return dict(key=data["username"])
@@ -120,15 +123,10 @@ def test_shared_http_upload_generate_apply_isolated(setup_scene, monkeypatch):
         return headers
     try:
         a, b = login("a"), login("b")
-        upload = io.BytesIO(archive(svc))
-        with ZipFile(upload, "a") as zipped:
-            zipped.comment = b"x" * 65535
-        assert len(upload.getvalue()) > 65536
-        code, item, _ = call("/api/import-dataset?task=7&job=63&mode=csv", upload.getvalue(), a)
-        assert code == 200 and item["matched"] == 41
-        assert call("/api/status",auth=b)[1]["imports"] == {}
-        data = dict(task=7,job=63,track=19,dataset_id=item["id"])
-        assert call("/api/link", data, b)[0] == 400
+        assert call("/api/import-dataset", b"unused", a)[0] == 410
+        assert call("/api/status", auth=b)[1]["datasets"] == catalog
+        assert call("/api/link", scene, a)[0] == 400
+        data = dict(task=7, job=63, track=19, dataset_name="demo")
         code, draft, _ = call("/api/link", data, a)
         assert code == 200
         sid = draft["id"]
@@ -153,7 +151,7 @@ def test_shared_http_upload_generate_apply_isolated(setup_scene, monkeypatch):
         code, _, cookie = call("/api/connect", switch | {"origin":"http://localhost:9090"}, a)
         assert code == 200
         switched = call("/api/status", auth={"Cookie":cookie.split(";")[0]})[1]
-        assert switched["cvat_origin"] == "http://localhost:9090" and switched["imports"] == {}
+        assert switched["cvat_origin"] == "http://localhost:9090" and switched["datasets"] == catalog and switched["sessions"] == []
         assert not call("/api/status", auth=a)[1]["authenticated"]
         assert call("/api/status", auth=b)[1]["cvat_origin"] == cvat.origin
     finally:

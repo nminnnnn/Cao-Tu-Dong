@@ -19,7 +19,6 @@ import io
 
 from .cvat import CvatClient, origin_url
 from .service import ReviewService
-from .datasets import bind_dataset, imported_catalog, import_scene
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web" / "dist"
@@ -30,6 +29,11 @@ def dataset_catalog(root: Path) -> dict:
     if not path.is_file():
         return {}
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def preset_for_session(catalog, session):
+    return any(paths["manifest"] == session["manifest"] and paths["mapping"] == session["mapping_path"]
+               and paths["data_root"] == session["data_root"] for paths in catalog.values())
 
 
 def browse_scene(root: Path, folder: str, field: str) -> dict:
@@ -55,13 +59,6 @@ class Login:
     workspace: ReviewService
     expires: float
     csrf: str
-
-
-def job_metadata(service: ReviewService, task: int, job_id: int) -> tuple[dict, dict]:
-    job = service.client.request(f"/api/jobs/{job_id}")
-    if job["task_id"] != task or service.client.request(f"/api/tasks/{task}").get("dimension") != "3d":
-        raise ValueError("Task/job không khớp hoặc task không phải 3D")
-    return job, service.client.request(f"/api/tasks/{task}/data/meta")
 
 
 def make_handler(base: ReviewService, port: int, public_origin: str = "", shared: bool = False):
@@ -115,7 +112,8 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
 
         def sessions(self, service):
             with service.lock:
-                snapshots = [service.summary(s) for s in service.sessions.values()]
+                catalog = dataset_catalog(service.scene_root)
+                snapshots = [service.summary(s) for s in service.sessions.values() if preset_for_session(catalog, s)]
             if isolated:
                 allowed = set()
                 for job in {s["job"] for s in snapshots}:
@@ -128,8 +126,10 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
             return snapshots
 
         def check_job(self, service, session_id):
+            session = service.session(session_id)
+            if not preset_for_session(dataset_catalog(service.scene_root), session):
+                raise ValueError('Scene của phiên không có trong danh mục hiện tại')
             if isolated:
-                session = service.session(session_id)
                 service.client.request(f"/api/jobs/{int(session['job'])}")
 
         def setup(self):
@@ -162,10 +162,10 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                                    authenticated=bool(service.client.token), allow_write=service.allow_write,
                                    auth_scheme=getattr(service.client, "auth_scheme", "Bearer"),
                                    can_switch_local=not bool(public_origin),
-                                   account_scope=service.scene_root.name if isolated else '',
+                                   account_scope=service.state_dir.parent.name if service is not base else '',
                                    scene_root='workspace' if isolated else str(service.scene_root),
-                                   datasets={} if isolated else dataset_catalog(service.scene_root),
-                                   imports=imported_catalog(service.scene_root), csrf=login.csrf,
+                                   datasets=dataset_catalog(service.scene_root),
+                                   csrf=login.csrf,
                                    sessions=self.sessions(service)))
                 elif url.path.startswith("/api/") and not login:
                     self.json({"error": "Cần đăng nhập CVAT"}, 401)
@@ -218,15 +218,7 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                 length = int(self.headers.get("Content-Length", "0"))
                 url = urlsplit(self.path)
                 if url.path == "/api/import-dataset":
-                    if not login:
-                        self.json({"error": "Cần đăng nhập CVAT"}, 401)
-                        return
-                    if self.headers.get_content_type() != "application/zip":
-                        raise ValueError("Cần gửi tệp ZIP")
-                    query = {k: v[0] for k, v in parse_qs(url.query).items()}
-                    job, meta = job_metadata(service, int(query["task"]), int(query["job"]))
-                    self.json(import_scene(service.scene_root, self.rfile, length, query["mode"],
-                                           query.get("name", ""), job, meta))
+                    self.json({"error": "Chọn bộ dữ liệu có sẵn trong Cài đặt"}, 410)
                     return
                 if not 0 < length <= 65536 or self.headers.get_content_type() != "application/json":
                     raise ValueError("Cần payload JSON tối đa 64 KiB")
@@ -270,7 +262,7 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                             owner = hashlib.sha256(f"{origin}/{user_id}".encode()).hexdigest()
                             directory = base.state_dir / "accounts" / owner
                             if owner not in owners:
-                                owners[owner] = ReviewService(CvatClient(origin), directory, directory / "drafts", base.allow_write)
+                                owners[owner] = ReviewService(CvatClient(origin), base.scene_root, directory / "drafts", base.allow_write)
                             # Share the owner's draft state while keeping each login's CVAT client.
                             workspace = copy.copy(owners[owner])
                             workspace.client = candidate
@@ -302,11 +294,10 @@ def make_handler(base: ReviewService, port: int, public_origin: str = "", shared
                 elif path == "/api/job":
                     self.json(service.open_job(int(data["task"]), int(data["job"])))
                 elif path == "/api/link":
-                    if isolated or "dataset_id" in data:
-                        job, meta = job_metadata(service, int(data["task"]), int(data["job"]))
-                        paths, _ = bind_dataset(service.scene_root, data["dataset_id"], job, meta)
-                        data = {k: data[k] for k in ("job", "task", "track")} | paths
-                    self.json(service.link(data))
+                    preset = dataset_catalog(service.scene_root).get(data.get("dataset_name"))
+                    if preset is None:
+                        raise ValueError("Chọn bộ dữ liệu trong danh mục có sẵn")
+                    self.json(service.link({key: data[key] for key in ("task", "job", "track")} | preset))
                 elif path == "/api/edit-box":
                     self.json(service.edit_box(data["session"], data["frame_id"], data["points"], data.get("revision")))
                 elif path == "/api/keyframes":
@@ -360,7 +351,7 @@ def main() -> None:
     parser.add_argument("--scene-root", type=Path, default=ROOT)
     parser.add_argument("--state-dir", type=Path, default=ROOT / "results" / "egoprop-local")
     parser.add_argument("--allow-write", action="store_true", help="Enable confirmed single-track CVAT PATCH")
-    parser.add_argument("--shared", action="store_true", help="Isolate datasets and drafts by CVAT account on loopback")
+    parser.add_argument("--shared", action="store_true", help="Use shared scene presets and isolate drafts by CVAT account on loopback")
     parser.add_argument("--public-origin", default="", help="HTTPS EgoProp origin served by a reverse proxy on this host")
     args = parser.parse_args()
     if args.public_origin:

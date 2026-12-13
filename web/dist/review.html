@@ -28,23 +28,13 @@
 <div id="frame-tooltip" role="tooltip" hidden></div></div></div></main><span id="step-hint" hidden></span><div class="workstatus"><span id="review-status" role="status"></span></div><dialog id="settings" aria-labelledby="settings-title"><header><h2 id="settings-title">Cài đặt workspace</h2><button class="close-dialog">Đóng</button></header><p id="setup-hint" role="status"></p><small id="service-address"></small><aside class="sidebar"><details class="panel"><summary>Hướng dẫn cài đặt</summary>
 <ol>
 <li><strong>Chọn job.</strong> Trong “Job đang làm”, dán link job CVAT và bấm “Áp dụng đường dẫn”. Kiểm tra ID job. Để đổi tài khoản, dùng “Đăng xuất”.</li>
-<li><strong>Gắn dữ liệu.</strong> Nếu scene đã nhập, chọn lại dataset. Với scene mới, chọn nguồn pose đúng với ZIP: CSV cần poses.csv ở gốc cùng các scan PCD; OpenScene cần openscene.json và PCD; nuScenes mini cần các bảng JSON và scan LIDAR_TOP. Dùng “Tải mẫu poses.csv” khi chuẩn bị dữ liệu riêng.</li>
-<li><strong>Kiểm tra scan.</strong> Chọn ZIP một scene (tối đa 512 MiB), bấm “Tải lên và kiểm tra”. Đối chiếu số frame và tên scan với job. Nếu ghép lỗi, kiểm tra lại scene và tên file dùng trong CVAT.</li>
+<li><strong>Chọn bộ dữ liệu có sẵn.</strong> Chọn scene tương ứng với các scan trong job CVAT.</li>
 <li><strong>Mở BEV.</strong> Chọn đúng track cuboid và dataset rồi bấm “Mở dataset trên BEV”. Nếu chưa có track, tạo một cuboid dạng Track trong CVAT, lưu ít nhất hai mốc của cùng xe và đọc lại job.</li>
 <li><strong>Điều chỉnh góc nhìn.</strong> Trong “Hiển thị và thao tác”, Fit box căn vào box hiện tại; Follow bám theo box khi đổi frame. Bật LiDAR hoặc Box để hiện lớp tương ứng. Reset view đặt lại góc nhìn.</li>
 </ol></details><section class="panel"><h2>Kết nối CVAT</h2><button id="logout" type="button">Đăng xuất</button><p id="connection-state">Phiên đăng nhập và đường dẫn được ghi nhớ trong 1 ngày.</p><details open><summary>Job đang làm</summary><input id="job-url" type="hidden"><form id="switch-job"><label for="target-url">Địa chỉ máy chủ, task hoặc job CVAT</label><input id="target-url" type="url" required>
 <div id="switch-account" hidden><p id="target-server"></p><label for="switch-user">Tên đăng nhập</label><input id="switch-user" autocomplete="off"><label for="switch-password">Mật khẩu</label><input id="switch-password" type="password" autocomplete="off"></div>
 <button type="submit">Áp dụng đường dẫn</button></form></details><p id="job-info" class="form-hint"></p><div id="resume-list" class="resume-list"></div></section>
-<section class="panel"><h2>Scene & track</h2><h3>Chọn tệp từ máy</h3><form id="import-form">
-<label for="import-mode">Nguồn pose</label>
-<select id="import-mode"><option value="csv">poses.csv và scan PCD</option><option value="openscene">OpenScene v1.1 · JSON và PCD</option><option value="nuscenes">nuScenes v1.0-mini · bảng JSON và BIN</option></select>
-<p id="import-help" class="form-hint"></p><a href="/examples/poses.csv" download>Tải mẫu poses.csv</a>
-<label for="import-file">ZIP của một scene (tối đa 512 MiB)</label>
-<input type="file" id="import-file" accept=".zip,application/zip" required>
-<button type="submit" class="button secondary full">Tải lên và kiểm tra</button>
-<p id="import-result" role="status" aria-live="polite"></p>
-</form>
-<form id="scene-form"><label for="track">Track cuboid</label><select id="track" required><option value="">Đọc job trước</option></select><svg id="track-preview" class="preview-box" viewBox="0 0 250 60" role="img" aria-label="Hình chiếu box đầu tiên của track"></svg><p id="track-info" class="form-hint"></p><label for="dataset">Dataset đã nhập hoặc có sẵn</label><select id="dataset" required><option value="">Chọn bộ dữ liệu</option></select><button type="submit" class="button secondary full">Mở dataset trên BEV</button></form>
+<section class="panel"><h2>Scene & track</h2><form id="scene-form"><label for="track">Track cuboid</label><select id="track" required><option value="">Đọc job trước</option></select><svg id="track-preview" class="preview-box" viewBox="0 0 250 60" role="img" aria-label="Hình chiếu box đầu tiên của track"></svg><p id="track-info" class="form-hint"></p><label for="dataset">Bộ dữ liệu có sẵn</label><select id="dataset" required><option value="">Chọn bộ dữ liệu</option></select><button type="submit" class="button secondary full">Mở dataset trên BEV</button></form>
 </section><details class="panel"><summary>Hiển thị và thao tác</summary><div class="camera-settings" role="group" aria-label="Điều khiển BEV"><div class="tool-group"><button id="focus-object">Fit box</button><label><input id="follow" type="checkbox"> Follow</label><label><input id="grid-layer" type="checkbox" checked> Lưới</label><button id="reset-camera">Reset view</button><button id="zoom-in" aria-label="Phóng to">+</button><button id="zoom-out" aria-label="Thu nhỏ">−</button></div><div class="tool-group"><label class="layer-toggle"><input id="show-points" type="checkbox" checked>LiDAR</label><label class="layer-toggle"><input id="show-box" type="checkbox" checked>Box</label></div></div>
 
 

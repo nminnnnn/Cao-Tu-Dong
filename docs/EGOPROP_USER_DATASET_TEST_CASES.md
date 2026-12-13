@@ -1,5 +1,7 @@
 # EgoProp — Bộ test case nghiệm thu người dùng tự nhập dataset
 
+> **Luồng hiện tại:** mở job CVAT tương ứng → Cài đặt → chọn track và bộ dữ liệu có sẵn → Mở dataset trên BEV. Các mục tải ZIP trong tài liệu này ghi lại luồng thử nghiệm trước đây. Xem [hướng dẫn sử dụng hiện tại](../README.md#2-mở-job-và-liên-kết-dữ-liệu).
+
 **Đối tượng:** tester đóng vai người lần đầu dùng EgoProp, có dữ liệu LiDAR riêng. **Đích nghiệm thu:** tự đưa một scene từ máy cá nhân vào đúng job CVAT, chọn đúng một track, sinh và chỉnh box, rồi thấy bản sửa sau khi tải lại CVAT. Các ca dưới đây là kịch bản cần chạy; kết quả của một benchmark hoặc unit test không thay cho kết quả thao tác tay.
 
 ## Cách tổ chức lần chạy

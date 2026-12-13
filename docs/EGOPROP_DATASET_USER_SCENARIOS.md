@@ -1,5 +1,7 @@
 # Bảng hướng dẫn tự test dataset trong EgoProp
 
+> **Luồng hiện tại:** mở job CVAT tương ứng → Cài đặt → chọn track và bộ dữ liệu có sẵn → Mở dataset trên BEV. Các mục tải ZIP trong tài liệu này ghi lại luồng thử nghiệm trước đây. Xem [hướng dẫn sử dụng hiện tại](../README.md#2-mở-job-và-liên-kết-dữ-liệu).
+
 Chọn dòng mô tả tình trạng ban đầu của bạn. Chạy N01–N07 để thử các lối vào hợp lệ, sau đó L01–L10 để kiểm tra lỗi và khả năng thử lại. Dùng ca T01 cuối cùng để nghiệm thu với dataset thật của người ngoài. Các kết quả trong bảng là **kỳ vọng**, cần ghi lại kết quả quan sát trên bản web đang test.
 
 ## Chuẩn bị một job dùng lại cho nhiều ca
