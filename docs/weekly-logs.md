@@ -1,6 +1,6 @@
 # Nhật ký tuần dự án CuoiLop – EgoProp 3D
 
-Phạm vi từ 02 đến 13/12/2026, đối chiếu lịch sử Git của `main` tại `1d1075b` với [phân công](../README.md#lộ-trình-và-phân-công) và các tài liệu bàn giao. Ngày trong nhật ký là mốc ghi nhận thay đổi trên Git. Người phụ trách task lấy theo phân công, còn phần thực hiện cụ thể dựa trên commit và bằng chứng.
+Phạm vi từ 02 đến 13/12/2026, đối chiếu lịch sử Git của `main` tại `c8d7fc6` với [phân công](../README.md#lộ-trình-và-phân-công) và các tài liệu bàn giao. Ngày trong nhật ký là mốc ghi nhận thay đổi trên Git. Người phụ trách task lấy theo phân công, còn phần thực hiện cụ thể dựa trên commit và bằng chứng.
 
 ## Tuần 1 · 02–06/12 · Dữ liệu, bộ chấm và demo đầu tiên
 
@@ -23,6 +23,8 @@ Cuối tuần, nhóm đã có dữ liệu 41 frame, pipeline sinh và chấm box
 | 12–13/12 | **Thịnh** bổ sung adapter clip đô thị FZI-AURA và chạy đối chứng CVAT Track cho `moving-vehicle`. **Nhật Minh** thêm luồng import dataset, walkthrough và các ca nghiệm thu. Nhóm công bố benchmark bốn scene và tích hợp cấu hình CI/CD cùng runbook triển khai. | `bfea359`, PR #25, `941b61f`, `6ddba3a`, PR #28–#30, [runbook](DEPLOY_RUNBOOK.md) |
 
 Cuối tuần, T06 có số đo **4/4 clip**. T16 có **một cặp đo** với giới hạn về cỡ mẫu, thứ tự thao tác và tiêu chí chất lượng. T17 là bản nháp có benchmark và phân tích lỗi. Các mốc quay video demo và tái tạo hệ thống trên máy độc lập vẫn cần đối chiếu theo [T18](../handoffs/T18.md) và [T19](../handoffs/T19.md).
+
+Ngày 13/12, workspace chuyển sang chọn scene chuẩn bị sẵn từ danh mục. Nhóm bổ sung [báo cáo so sánh nội suy](../ket-qua-so-sanh.md) trong commit `9ebf660`.
 
 ## Đối chiếu lịch sử Git
 

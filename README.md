@@ -10,10 +10,10 @@ Dự án N1-02B xây dựng EgoProp 3D để giảm thao tác lặp lại khi g�
 |---|---|
 | Website và extension Chrome/Edge | Mở job CVAT, chọn track và dataset, duyệt timeline và chỉnh cuboid trên BEV. |
 | Dịch vụ Python | Xác thực với CVAT, kiểm tra ánh xạ frame, điều phối sinh box và lưu phiên xét duyệt. |
-| Dữ liệu và thuật toán | Đọc bộ dữ liệu đã chuẩn bị hoặc nhập ZIP theo định dạng hỗ trợ. Phương pháp C nội suy tâm XY bằng PCHIP trong hệ global và khớp mẫu khi có LiDAR. T15 v2 xếp ưu tiên xét duyệt. |
+| Dữ liệu và thuật toán | Đọc bộ dữ liệu đã chuẩn bị trong danh mục scene. Phương pháp C nội suy tâm XY bằng PCHIP trong hệ global và khớp mẫu khi có LiDAR. T15 v2 xếp ưu tiên xét duyệt. |
 | Benchmark và demo | Chấm A / baseline / B / C theo ngân sách keyframe, đối chứng CVAT Track trên một clip và hỗ trợ demo BEV ngoại tuyến. |
 
-Để mở một job trong EgoProp, cần ghép job với dataset có point cloud, timestamp và pose tương ứng. Luồng sinh box trong workspace cần tối thiểu hai keyframe đã lưu của cùng track. Dataset có thể do nhóm cấu hình sẵn hoặc được nhập qua workspace theo bộ đọc hỗ trợ. [Kiến trúc hệ thống](docs/architecture.md) · [Hướng dẫn dữ liệu](docs/EGOPROP_DEPLOY_CHECKLIST.md)
+Để mở một job trong EgoProp, cần ghép job với dataset có point cloud, timestamp và pose tương ứng. Luồng sinh box trong workspace cần tối thiểu hai keyframe đã lưu của cùng track. Người chuẩn bị dữ liệu đăng ký scene trong danh mục trước khi mở job. [Kiến trúc hệ thống](docs/architecture.md) · [Hướng dẫn dữ liệu](docs/EGOPROP_DEPLOY_CHECKLIST.md)
 
 ### Tiến độ ghi nhận đến 13/12/2026
 
