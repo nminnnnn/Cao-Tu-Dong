@@ -176,3 +176,34 @@ def test_unknown_condition_is_rejected(tmp_path: Path) -> None:
     write_csv(path, USER_TEST_FIELDS, [user_row("automatic")])
     _, errors = validate_file(path, "user_test")
     assert any("invalid condition" in error for error in errors)
+
+
+def test_measured_pair_summary_keeps_pairwise_and_ratio_metrics() -> None:
+    from scripts.summarize_human_results import summarize_rows
+
+    rows = [
+        user_row("manual", test_id="u1-manual", duration_s="100"),
+        user_row("tool", test_id="u1-tool", duration_s="60"),
+    ]
+    result = summarize_rows(rows)
+    assert result["pair_count"] == 1
+    assert result["pairs"][0]["saving_s"] == 40.0
+    assert result["pairs"][0]["saving_pct"] == 40.0
+    assert result["saving_pct"]["mean_pairwise"] == 40.0
+    assert result["saving_pct"]["ratio_of_means"] == 40.0
+
+
+def test_summary_ignores_planned_rows() -> None:
+    from scripts.summarize_human_results import summarize_rows
+
+    rows = [user_row("manual"), user_row("tool")]
+    rows[0]["record_status"] = "planned"
+    rows[0]["measurement_status"] = "blocked"
+    rows[0]["duration_s"] = ""
+    rows[0]["drawn_frames"] = ""
+    rows[0]["edited_frames"] = ""
+    rows[0]["accepted_auto_frames"] = ""
+    rows[0]["rejected_auto_frames"] = ""
+    rows[0]["correction_actions"] = ""
+    with pytest.raises(ValueError, match="no complete"):
+        summarize_rows(rows)

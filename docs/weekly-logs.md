@@ -1,6 +1,6 @@
 # Nhật ký tuần dự án CuoiLop – EgoProp 3D
 
-Phạm vi từ 02 đến 13/12/2026, đối chiếu lịch sử Git của `main` tại `c8d7fc6` với [phân công](../README.md#lộ-trình-và-phân-công) và các tài liệu bàn giao. Ngày trong nhật ký là mốc ghi nhận thay đổi trên Git. Người phụ trách task lấy theo phân công, còn phần thực hiện cụ thể dựa trên commit và bằng chứng.
+Phạm vi từ 02 đến 13/12/2026, đối chiếu lịch sử Git của `main` tại `a2dcf52` với [phân công](../README.md#lộ-trình-và-phân-công) và các tài liệu bàn giao. Ngày trong nhật ký là mốc ghi nhận thay đổi trên Git. Người phụ trách task lấy theo phân công, còn phần thực hiện cụ thể dựa trên commit và bằng chứng.
 
 ## Tuần 1 · 02–06/12 · Dữ liệu, bộ chấm và demo đầu tiên
 
@@ -21,8 +21,10 @@ Cuối tuần, nhóm đã có dữ liệu 41 frame, pipeline sinh và chấm box
 | 08–10/12 | **Triết (T15)** cập nhật confidence v2. Nhóm tích hợp **PCHIP + khớp mẫu LiDAR** vào phương pháp C. **Nhật Minh (T13, T21)** ghép website, extension, BEV sửa box, đồng bộ CVAT và cải tiến timeline/xác thực. | `68ad1f4`, `494974e`, `5f2cd1e`, `d75e521`, [T15](../handoffs/T15.md) |
 | 08–13/12 | **Thái An (T06, T16, T18)** bàn giao protocol, kịch bản và nội dung slide. **Thịnh** đo baseline `moving-vehicle` trong 1.214 giây. **Bình An** cập nhật nhật ký hai clip `ego-turn` và `near-stationary-vehicle`. **Triết** cập nhật số đo `ego-stationary`, phân tích cặp T16 đầu tiên và tổng hợp T17. | `f514c64`, PR #19, #24, #26, #27, [T06](../handoffs/T06.md), [T16](../handoffs/T16.md), [T17](../handoffs/T17.md) |
 | 12–13/12 | **Thịnh** bổ sung adapter clip đô thị FZI-AURA và chạy đối chứng CVAT Track cho `moving-vehicle`. **Nhật Minh** thêm luồng import dataset, walkthrough và các ca nghiệm thu. Nhóm công bố benchmark bốn scene và tích hợp cấu hình CI/CD cùng runbook triển khai. | `bfea359`, PR #25, `941b61f`, `6ddba3a`, PR #28–#30, [runbook](DEPLOY_RUNBOOK.md) |
+| 13/12 | **Triết** ghi nhận cặp T16 thứ hai trên `ego-stationary` (tool trước, manual sau) và bổ sung giới hạn về lượt manual chưa có file export. Nhóm bổ sung script tổng hợp cặp manual/tool để tính saving có thể tái lập. | `c230e6f`, `03945e2`, PR #33, [T16](../handoffs/T16.md), [T17](../handoffs/T17.md) |
+| 13/12 | **Nhật Minh** đưa workspace sang chọn scene chuẩn bị sẵn từ danh mục và cho phép tải dataset trực tiếp trong workspace. **Thịnh** công bố [báo cáo so sánh nội suy](../ket-qua-so-sanh.md) và bốn scene chuẩn bị. | `9ebf660`, `272bfe9`, `4a20c2b`, PR #32, [báo cáo so sánh](../ket-qua-so-sanh.md) |
 
-Cuối tuần, T06 có số đo **4/4 clip**. T16 có **một cặp đo** với giới hạn về cỡ mẫu, thứ tự thao tác và tiêu chí chất lượng. T17 là bản nháp có benchmark và phân tích lỗi. Các mốc quay video demo và tái tạo hệ thống trên máy độc lập vẫn cần đối chiếu theo [T18](../handoffs/T18.md) và [T19](../handoffs/T19.md).
+Cuối tuần, T06 có số đo **4/4 clip**. T16 có **hai cặp đo** của cùng một người: `moving-vehicle` (tool nhanh hơn 144 s) và `ego-stationary` (hai lượt gần bằng nhau, lượt manual chưa kiểm chứng bằng file export). T17 là bản nháp có benchmark và phân tích lỗi. Các mốc quay video demo và tái tạo hệ thống trên máy độc lập vẫn cần đối chiếu theo [T18](../handoffs/T18.md) và [T19](../handoffs/T19.md).
 
 Ngày 13/12, workspace chuyển sang chọn scene chuẩn bị sẵn từ danh mục. Nhóm bổ sung [báo cáo so sánh nội suy](../ket-qua-so-sanh.md) trong commit `9ebf660`.
 
